@@ -568,10 +568,6 @@ crashlytics-build.properties
 .github
 Documentation/*
 **/*.md
-!Documentation/One_Week_Improvement_Plan.md
-!Documentation/ArtBible.md
-!Documentation/AssetManifest.json
-!Documentation/QA_Report.md
 job-logs.txt
 .vscode
 .agents/*
