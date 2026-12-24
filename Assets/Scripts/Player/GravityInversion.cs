@@ -1,129 +1,214 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
-/// Gravity Inversion power-up effect.
-///
-/// Student-written physics:
-///   Normal:   verticalVelocity += gravity * dt   (gravity = -25, falls down)
-///   Inverted: verticalVelocity += (-gravity) * dt (gravity = +25, falls up)
-///
-/// CIPHER physically accelerates toward the ceiling, runs inverted, then
-/// physically falls back to the floor when the effect expires.
-/// No teleportation — the full kinematic integration runs in both directions.
-///
-/// Visual flip: Transform.Rotate 180° on the Z axis over a short tween duration.
+/// Gravity inversion power-up effect. The player root and CharacterController never rotate;
+/// only the explicitly assigned visual root performs the roll.
 /// </summary>
 public class GravityInversion : MonoBehaviour
 {
     public static GravityInversion Instance { get; private set; }
 
-    void Awake()
-    {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
-    }
-
     [Header("Settings")]
-    [Tooltip("Duration CIPHER spends inverted (seconds).")]
+    [Tooltip("Duration added to the current inversion hold when a chip is collected.")]
     public float invertDuration = 6f;
 
-    [Tooltip("Seconds to complete the 180° visual roll.")]
+    [Tooltip("Seconds to complete the 180-degree visual roll.")]
     public float flipTweenDuration = 0.35f;
 
-    [Tooltip("Scale of the screen-edge colour tint while inverted.")]
+    [Tooltip("Maximum screen-edge tint opacity while inverted.")]
+    [Range(0f, 0.18f)]
     public float overlayAlpha = 0.18f;
 
     [Header("References")]
+    [SerializeField, Tooltip("Rendered CIPHER model transform. Never assign the player root.")]
+    private Transform visualRoot;
+
     [Tooltip("Optional full-screen Image overlay tinted during inversion.")]
-    public UnityEngine.UI.Image invertOverlay;
+    public Image invertOverlay;
 
-    // Runtime
-    private bool isInverted = false;
+    private bool isInverted;
     private Coroutine activeCoroutine;
-
-    // ─── Public API ────────────────────────────────────────────────
+    private PlayerController playerController;
+    private Quaternion visualRootBaseRotation;
+    private float inversionExpiresAt;
+    private float pendingHoldDuration;
+    private bool hasEnteredInvertedHold;
+    private bool hasVisualRoot;
 
     public bool IsInverted => isInverted;
+
+    private void Awake()
+    {
+        if (Instance == null)
+            Instance = this;
+        else if (Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        playerController = GetComponent<PlayerController>();
+        if (visualRoot == null || visualRoot == transform)
+        {
+            Debug.LogError("[GravityInversion] Assign the Cipher model child to visualRoot; the player root is never a roll target.", this);
+        }
+        else
+        {
+            visualRootBaseRotation = visualRoot.localRotation;
+            hasVisualRoot = true;
+        }
+
+        if (invertOverlay != null)
+        {
+            invertOverlay.raycastTarget = false;
+            Color color = invertOverlay.color;
+            color.a = 0f;
+            invertOverlay.color = color;
+            invertOverlay.gameObject.SetActive(false);
+        }
+    }
+
+    private void OnDisable()
+    {
+        StopAndRestore();
+    }
+
+    private void OnDestroy()
+    {
+        StopAndRestore();
+        if (Instance == this)
+            Instance = null;
+    }
 
     /// <summary>Called by CollectibleManager when an Invert Chip is collected.</summary>
     public void Activate()
     {
-        if (activeCoroutine != null) StopCoroutine(activeCoroutine);
-        activeCoroutine = StartCoroutine(InversionCoroutine());
-    }
+        if (!hasVisualRoot || visualRoot == null)
+            return;
 
-    // ─── Core coroutine ────────────────────────────────────────────
-
-    IEnumerator InversionCoroutine()
-    {
-        PlayerController pc = GetComponent<PlayerController>();
-        if (pc == null) yield break;
-
-        // ── Phase 1: flip visual and reverse gravity ──────────────
-        isInverted = true;
-        pc.SetGravityInverted(true);            // tell PlayerController to flip g
-        yield return StartCoroutine(FlipRoll(0f, 180f));
-
-        // Show tint overlay
-        if (invertOverlay != null)
+        if (playerController == null)
         {
-            invertOverlay.gameObject.SetActive(true);
-            Color c = invertOverlay.color;
-            c.a = overlayAlpha;
-            invertOverlay.color = c;
+            Debug.LogError("[GravityInversion] PlayerController is required to activate inversion.", this);
+            return;
         }
 
-        Debug.Log("[GravityInversion] Inverted — CIPHER running on ceiling.");
-
-        // ── Phase 2: hold duration ────────────────────────────────
-        yield return new WaitForSeconds(invertDuration);
-
-        // ── Phase 3: flip back ─────────────────────────────────────
-        pc.SetGravityInverted(false);
-        yield return StartCoroutine(FlipRoll(180f, 0f));
-        isInverted = false;
-
-        if (invertOverlay != null)
-            invertOverlay.gameObject.SetActive(false);
-
-        Debug.Log("[GravityInversion] Reverted — CIPHER back on floor.");
-        activeCoroutine = null;
+        float duration = Mathf.Max(0f, invertDuration);
+        if (activeCoroutine == null)
+        {
+            pendingHoldDuration = duration;
+            inversionExpiresAt = 0f;
+            hasEnteredInvertedHold = false;
+            activeCoroutine = StartCoroutine(InversionCoroutine());
+        }
+        else if (hasEnteredInvertedHold)
+        {
+            inversionExpiresAt = Mathf.Max(inversionExpiresAt, Time.time) + duration;
+        }
+        else
+        {
+            pendingHoldDuration += duration;
+        }
     }
 
-    // ─── Visual roll tween ─────────────────────────────────────────
-
-    /// <summary>
-    /// Rotates CIPHER's mesh child 180° on the Z axis over flipTweenDuration seconds.
-    /// Uses a sinusoidal ease-in-out for a polished feel without an Animator.
-    /// </summary>
-    IEnumerator FlipRoll(float fromZ, float toZ)
+    private IEnumerator InversionCoroutine()
     {
-        // Find the mesh child (the rendered model, not the root with CharacterController)
-        Transform mesh = transform.Find("CIPHER");
-        if (mesh == null) mesh = transform;         // fallback to root if no named child
+        try
+        {
+            isInverted = true;
+            playerController.SetGravityInverted(true);
+            SetOverlayActive(true);
+            yield return StartCoroutine(FlipRoll(0f, 180f));
+            hasEnteredInvertedHold = true;
+            inversionExpiresAt = Time.time + pendingHoldDuration;
+            pendingHoldDuration = 0f;
+
+            while (true)
+            {
+                while (Time.time < inversionExpiresAt)
+                    yield return null;
+
+                playerController.SetGravityInverted(false);
+                yield return StartCoroutine(FlipRoll(180f, 0f));
+
+                // A pickup during the return roll extends the same effect. Complete this roll,
+                // then smoothly roll back into the inverted state without restarting a coroutine.
+                if (Time.time >= inversionExpiresAt)
+                    break;
+
+                playerController.SetGravityInverted(true);
+                yield return StartCoroutine(FlipRoll(0f, 180f));
+            }
+        }
+        finally
+        {
+            RestoreState();
+            activeCoroutine = null;
+        }
+    }
+
+    private IEnumerator FlipRoll(float fromZ, float toZ)
+    {
+        if (!hasVisualRoot || visualRoot == null)
+            yield break;
+
+        Quaternion from = visualRootBaseRotation * Quaternion.Euler(0f, 0f, fromZ);
+        Quaternion to = visualRootBaseRotation * Quaternion.Euler(0f, 0f, toZ);
+        float duration = Mathf.Max(0f, flipTweenDuration);
+        if (duration <= 0f)
+        {
+            visualRoot.localRotation = to;
+            yield break;
+        }
 
         float elapsed = 0f;
-        while (elapsed < flipTweenDuration)
+        while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            float t   = Mathf.Clamp01(elapsed / flipTweenDuration);
-            float tEased = t * t * (3f - 2f * t);  // smoothstep (sinusoidal ease in-out)
-            float z   = Mathf.Lerp(fromZ, toZ, tEased);
-
-            // Preserve existing X and Y rotation, only drive Z
-            Vector3 euler = mesh.localEulerAngles;
-            euler.z = z;
-            mesh.localEulerAngles = euler;
-
+            float t = Mathf.Clamp01(elapsed / duration);
+            float eased = t * t * (3f - 2f * t);
+            visualRoot.localRotation = Quaternion.Slerp(from, to, eased);
             yield return null;
         }
 
-        // Snap to exact final value
-        Vector3 finalEuler = mesh.localEulerAngles;
-        finalEuler.z = toZ;
-        mesh.localEulerAngles = finalEuler;
+        visualRoot.localRotation = to;
     }
-	
+
+    private void SetOverlayActive(bool active)
+    {
+        if (invertOverlay == null)
+            return;
+
+        invertOverlay.raycastTarget = false;
+        Color color = invertOverlay.color;
+        color.a = active ? Mathf.Clamp(overlayAlpha, 0f, 0.18f) : 0f;
+        invertOverlay.color = color;
+        invertOverlay.gameObject.SetActive(active);
+    }
+
+    private void RestoreState()
+    {
+        if (playerController != null)
+            playerController.SetGravityInverted(false);
+
+        isInverted = false;
+        pendingHoldDuration = 0f;
+        inversionExpiresAt = 0f;
+        hasEnteredInvertedHold = false;
+        if (hasVisualRoot && visualRoot != null)
+            visualRoot.localRotation = visualRootBaseRotation;
+        SetOverlayActive(false);
+    }
+
+    private void StopAndRestore()
+    {
+        if (activeCoroutine != null)
+        {
+            StopCoroutine(activeCoroutine);
+            activeCoroutine = null;
+        }
+
+        RestoreState();
+    }
 }

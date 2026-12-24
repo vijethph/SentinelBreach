@@ -8192,7 +8192,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 0.5019608, g: 0, b: 1, a: 0.18039216}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -8394,6 +8394,7 @@ MonoBehaviour:
   invertDuration: 6
   flipTweenDuration: 0.35
   overlayAlpha: 0.18
+  visualRoot: {fileID: 5642035479337444043}
   invertOverlay: {fileID: 1218518783}
 --- !u!1 &1272051439
 GameObject:
@@ -14178,6 +14179,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1239651131}
   m_SourcePrefab: {fileID: 100100000, guid: 0c5d07a7ead0a5c4ab531e02b809dd93, type: 3}
+--- !u!4 &5642035479337444043 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5781189200665597301, guid: 0c5d07a7ead0a5c4ab531e02b809dd93, type: 3}
+  m_PrefabInstance: {fileID: 5642035479337444042}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
