@@ -32,13 +32,21 @@ public class SegmentSpawner : MonoBehaviour
         player = GameObject.FindGameObjectWithTag("Player")?.transform;
         if (player == null) { Debug.LogError("SegmentSpawner: No Player found!"); return; }
 
-        StartCoroutine(SpawnAfterConfigLoad());
+        director = new SegmentDirector(segmentConfigs, UnityEngine.Random.Range(0, int.MaxValue));
+
+#if UNITY_ANDROID || UNITY_WEBGL || UNITY_IOS
+        // Spawn with ScriptableObject defaults immediately (the floor must exist
+        // on frame one); streamed JSON overrides apply to later picks when loaded.
+        SpawnInitialSegments();
+        StartCoroutine(LoadJSONOverridesAsync());
+#else
+        LoadJSONOverrides();
+        SpawnInitialSegments();
+#endif
     }
 
-    private IEnumerator SpawnAfterConfigLoad()
+    private void SpawnInitialSegments()
     {
-        yield return LoadJSONOverridesAsync();
-        director = new SegmentDirector(segmentConfigs, UnityEngine.Random.Range(0, int.MaxValue));
         for (int i = 0; i < segmentsAhead; i++)
             SpawnNextSegment();
     }
