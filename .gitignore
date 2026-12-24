@@ -577,3 +577,4 @@ job-logs.txt
 .agents/*
 .gitignore
 .superpowers
+skills-lock.json
