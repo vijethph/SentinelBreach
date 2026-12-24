@@ -158,7 +158,7 @@ Runs end when your health does. Your best distance is saved either way.
 
 - **Endless corridor** — infinite streaming of pooled 30-unit segments, directed by a seeded `SegmentDirector`
 - **Fair pacing** — shuffle-bag selection with anti-repeat rules and a recovery segment after hazard streaks
-- **SENTINEL surges** — a visible, gadget-gated encounter every 500 m+(600 m thereafter): telegraph → counter window (EMP / Time-Slow / Ghost)
+- **SENTINEL surges** — a visible, gadget-gated encounter every 500 m+(600 m thereafter): telegraph → counter window (EMP / Time-Slow / Ghost), with a missed window retrying the telegraph instead of soft-locking the run
 - **On-the-run hacking** — terminal choices (Stealth vs Brute Force) resolve in slow motion without pausing the run
 - **Hazards** — timed laser grids, aim-tracking turrets, patrolling drones that fire projectiles, terminals and exfil checkpoints
 - **Collectibles** — Data Shards, Shield Cells, Surge Tokens, Ghost Chips, and Invert Chips (gravity-flip runs on the ceiling)
@@ -170,9 +170,10 @@ Runs end when your health does. Your best distance is saved either way.
 
 - **Custom physics** — gravity, jumping, sliding, knockback and ceiling-running implemented with manual velocity math and `CharacterController` collision flags
 - **Single time-scale owner** — pause, terminal slow-mo, exfil, hit-stop and Time-Slow compose through one manager instead of fighting over `Time.timeScale`
-- **Pooled lifecycle** — every recycled segment fully resets pickups, lasers, terminals and disabled obstacles
+- **Pooled lifecycle** — every recycled segment fully resets pickups, both laser types, terminals and disabled obstacles
+- **Lifecycle hardening** — time-scale requests release on disable and destroy, singletons clear themselves on teardown, the surge encounter aborts cleanly if it is interrupted, and Android touches that start on UI (or are claimed by a two-finger gesture) never also drive the player
 - **Data-driven tuning** — segment weights/distances in `Assets/StreamingAssets/segment_config.json` (loaded asynchronously on Android), gadget/quest/skill ScriptableObjects
-- **Tested** — 55 PlayMode regression tests covering inversion, movement/camera, progression, pooling, time/input, hazards and Track A systems
+- **Tested** — 60 PlayMode regression tests covering inversion, movement/camera, progression, pooling, time/input, hazards, Track A systems and the review-fix lifecycle cases
 - **Multi-platform** — PC keyboard/mouse plus Android touch swipes, taps and accelerometer tilt, verified on a real device
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -211,6 +212,7 @@ Runs end when your health does. Your best distance is saved either way.
 - [x] Fairness pass: seeded segment director, hazard resets, correct XP/perks/quest rules
 - [x] SENTINEL surge encounter and on-the-run terminal hacking
 - [x] PC + Android builds verified on a real device
+- [x] Whole-branch code-review fix pass (pooled LaserToggle, time-scale and singleton leaks, encounter abort/timeout, Android double-triggers, wrong-pool release)
 - [ ] Release-gate polish: fresh-profile/level-cap runs, FPS matrix, death/restart transition recordings
 - [ ] Audio mixer buses and settings UI
 - [ ] Difficulty/segment audit at running speed and store-page assets
