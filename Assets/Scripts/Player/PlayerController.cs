@@ -34,6 +34,8 @@ public class PlayerController : MonoBehaviour
 
     private float verticalVelocity = 0f;
     private Vector3 knockbackVelocity = Vector3.zero;
+    private CollisionFlags lastCollisionFlags = CollisionFlags.None;
+    private bool gravityInverted;
 
     private int currentLane = 1;
     private float targetX = 0f;
@@ -57,7 +59,9 @@ public class PlayerController : MonoBehaviour
 
     public float DistanceRun { get; private set; } = 0f;
     public bool IsRunning { get; private set; } = true;
-    public bool IsGrounded => cc != null && cc.isGrounded;
+    public bool IsGrounded => cc != null && (gravityInverted
+        ? (lastCollisionFlags & CollisionFlags.Above) != 0
+        : (lastCollisionFlags & CollisionFlags.Below) != 0);
 
     void Start()
 	{
@@ -68,6 +72,7 @@ public class PlayerController : MonoBehaviour
 		
 		cc.height = normalHeight;
 		cc.center = new Vector3(0f, normalHeight / 2f, 0f);
+        lastCollisionFlags = cc.isGrounded ? CollisionFlags.Below : CollisionFlags.None;
 
 		if (SkillTree.Instance != null)
 		{
@@ -94,20 +99,20 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (!IsRunning) return;
+        if (!IsRunning || Time.deltaTime <= 0f) return;
         HandleInput();
         HandleSlide();
         ApplyMovement();
         TrackDistance();
     }
 	
-	IEnumerator SmoothJumpCoroutine()
+	IEnumerator SmoothJumpCoroutine(float direction)
 	{
 		// Frame 1: apply 55% of jump force — feels more like a physical push-off
-		verticalVelocity = jumpForce * 0.55f;
+		verticalVelocity = jumpForce * 0.55f * direction;
 		yield return null;
 		// Frame 2: full force — two-frame ramp removes the instantaneous velocity pop
-		verticalVelocity = jumpForce;
+		verticalVelocity = jumpForce * direction;
 	}
 
     void HandleInput()
@@ -138,17 +143,17 @@ public class PlayerController : MonoBehaviour
 	void OnJump()
 	{
 		if (!IsRunning) return;
-		if (cc.isGrounded && !isJumping)
+		if (IsGrounded && !isJumping)
 		{
 			isJumping = true;
-			StartCoroutine(SmoothJumpCoroutine());
+			StartCoroutine(SmoothJumpCoroutine(gravityInverted ? -1f : 1f));
 		}
 	}
 
 	void OnSlide()
 	{
 		if (!IsRunning) return;
-		if (cc.isGrounded && !isSliding)
+		if (IsGrounded && !isSliding)
 			StartSlide();
 	}
 	
@@ -193,65 +198,53 @@ public class PlayerController : MonoBehaviour
 
     void ApplyMovement()
     {
+        if (cc == null)
+            return;
+
+        float deltaTime = Time.deltaTime;
+        if (deltaTime <= 0f)
+            return;
+
         Vector3 move = Vector3.forward * runSpeed;
 
 		if (isSliding && slideExtraSpeed > 0f)
 		{
-			slideExtraSpeed = Mathf.Lerp(slideExtraSpeed, 0f, slideDrag * Time.deltaTime);
+			slideExtraSpeed = Mathf.Lerp(slideExtraSpeed, 0f, slideDrag * deltaTime);
 			if (slideExtraSpeed < 0.05f) slideExtraSpeed = 0f;
 		}
 
 		float effectiveSpeed = runSpeed + slideExtraSpeed;
+        move.z = effectiveSpeed;
 
         float currentX = transform.position.x;
-        float newX = Mathf.Lerp(currentX, targetX, laneSwitchSpeed * Time.deltaTime);
-        move.x = (newX - currentX) / Time.deltaTime;
+        float newX = Mathf.Lerp(currentX, targetX, laneSwitchSpeed * deltaTime);
+        move.x = (newX - currentX) / deltaTime;
 
-        if (!cc.isGrounded)
-		{
-			gravityEffective = (GravityInversion.Instance != null && GravityInversion.Instance.IsInverted)
-				? Mathf.Abs(gravity)     // positive → accelerates upward
-				: gravity;               // negative → accelerates downward (normal)
-
-			verticalVelocity += gravityEffective * Time.deltaTime;
-			// verticalVelocity += gravity * Time.deltaTime;
-		}
-            
-        else if (verticalVelocity < 0f)
-		{
-			// Smooth landing: Lerp toward the resting value rather than hard-clamping
-			verticalVelocity = Mathf.Lerp(verticalVelocity, -2f, 18f * Time.deltaTime);
-			if (Mathf.Abs(verticalVelocity - (-2f)) < 0.1f)
-				verticalVelocity = -2f;
-			isJumping = false;   // ← reset jump flag on grounded
-		}
+        if (IsGrounded)
+        {
+            bool movingAwayFromSupport = gravityInverted ? verticalVelocity < 0f : verticalVelocity > 0f;
+            if (!movingAwayFromSupport)
+                verticalVelocity = gravityInverted ? 2f : -2f;
+        }
+        else
+        {
+            gravityEffective = gravityInverted ? Mathf.Abs(gravity) : gravity;
+            verticalVelocity += gravityEffective * deltaTime;
+        }
 
         move.y = verticalVelocity;
-
-        knockbackVelocity = Vector3.Lerp(
-            knockbackVelocity,
-            Vector3.zero,
-            knockbackDecay * Time.deltaTime
-        );
+        knockbackVelocity = Vector3.Lerp(knockbackVelocity, Vector3.zero, knockbackDecay * deltaTime);
         move += knockbackVelocity;
 
-        cc.Move(move * Time.deltaTime);
-
-		move.z = effectiveSpeed;
-		
-		// ── Inverted grounding: clamp CIPHER to ceiling when inverted ────
-		if (GravityInversion.Instance != null && GravityInversion.Instance.IsInverted)
-		{
-			// Corridor ceiling is at Y = corridorHeight (default 4.0).
-			// When inverted, treat ceiling contact as "grounded".
-			// CharacterController handles this via its collider — no manual clamp needed
-			// as long as the ceiling has a MeshCollider or plain Cube collider.
-			// Reset vertical velocity on ceiling contact (mirrors the floor grounded reset).
-			if (transform.position.y >= corridorCeiling - 0.05f)
-			{
-				verticalVelocity = 0f;
-			}
-		}
+        lastCollisionFlags = cc.Move(move * deltaTime);
+        CollisionFlags activeSupport = gravityInverted ? CollisionFlags.Above : CollisionFlags.Below;
+        if ((lastCollisionFlags & activeSupport) != 0)
+        {
+            bool movingAwayFromSupport = gravityInverted ? verticalVelocity < 0f : verticalVelocity > 0f;
+            if (!movingAwayFromSupport)
+                verticalVelocity = gravityInverted ? 2f : -2f;
+            isJumping = false;
+        }
     }
 
     void TrackDistance()
@@ -291,10 +284,10 @@ public class PlayerController : MonoBehaviour
 	public void SwipeJump()
 	{
 		if (!IsRunning) return;
-		if (cc.isGrounded && !isJumping)
+		if (IsGrounded && !isJumping)
 		{
 			isJumping = true;
-			StartCoroutine(SmoothJumpCoroutine());
+			StartCoroutine(SmoothJumpCoroutine(gravityInverted ? -1f : 1f));
 		}
 	}
 
@@ -302,7 +295,7 @@ public class PlayerController : MonoBehaviour
 	public void SwipeSlide()
 	{
 		if (!IsRunning) return;
-		if (cc.isGrounded && !isSliding)
+		if (IsGrounded && !isSliding)
 			StartSlide();
 	}
 	
@@ -314,6 +307,7 @@ public class PlayerController : MonoBehaviour
 	{
 		// Give a small initial impulse so CIPHER starts moving toward the new surface
 		// rather than waiting for gravity alone to accelerate it.
+        gravityInverted = inverted;
 		verticalVelocity = inverted ? Mathf.Abs(gravity) * 0.3f : gravity * 0.3f;
 		Debug.Log($"[PlayerController] Gravity inverted: {inverted}. Initial vel: {verticalVelocity:F2}");
 	}
