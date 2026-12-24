@@ -15,7 +15,18 @@ public class GadgetManager : MonoBehaviour
     void Awake()
     {
         if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        else if (Instance != this) Destroy(gameObject);
+    }
+
+    void OnDisable()
+    {
+        if (TimeScaleManager.Instance != null)
+            TimeScaleManager.Instance.Release(TimeScaleChannel.TimeSlow);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     
@@ -87,7 +98,7 @@ public class GadgetManager : MonoBehaviour
 
         if (slot < 0 || cooldownTimers == null || onCooldown == null) return;
         if (slot >= unlockedSlots) { Debug.Log($"[GadgetManager] Slot {slot} locked."); return; }
-        if (slot >= gadgetData.Length) return;
+        if (gadgetData == null || slot >= gadgetData.Length) return;
         if (onCooldown[slot]) return;
 
         GadgetData data = gadgetData[slot];
@@ -181,11 +192,17 @@ public class GadgetManager : MonoBehaviour
     System.Collections.IEnumerator TimeSlowCoroutine(float duration)
     {
         TimeScaleManager.EnsureInstance().Request(TimeScaleChannel.TimeSlow, 0.3f);
-        Debug.Log("[GadgetManager] TIME-SLOW activated.");
-        yield return new WaitForSecondsRealtime(duration);
-        if (TimeScaleManager.Instance != null)
-            TimeScaleManager.Instance.Release(TimeScaleChannel.TimeSlow);
-        Debug.Log("[GadgetManager] TIME-SLOW ended.");
+        try
+        {
+            Debug.Log("[GadgetManager] TIME-SLOW activated.");
+            yield return new WaitForSecondsRealtime(duration);
+        }
+        finally
+        {
+            if (TimeScaleManager.Instance != null)
+                TimeScaleManager.Instance.Release(TimeScaleChannel.TimeSlow);
+            Debug.Log("[GadgetManager] TIME-SLOW ended.");
+        }
     }
 
     

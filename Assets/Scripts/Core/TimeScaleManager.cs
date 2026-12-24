@@ -45,7 +45,12 @@ public class TimeScaleManager : MonoBehaviour
     void OnDestroy()
     {
         if (Instance == this)
+        {
             Instance = null;
+            requests.Clear();
+            Time.timeScale = 1f;
+            Time.fixedDeltaTime = BaseFixedDeltaTime;
+        }
     }
 
     public static TimeScaleManager EnsureInstance()

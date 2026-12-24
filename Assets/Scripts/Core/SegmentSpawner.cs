@@ -26,6 +26,7 @@ public class SegmentSpawner : MonoBehaviour
     private Transform player;
 	private Dictionary<GameObject, ObjectPool<GameObject>> pools
     = new Dictionary<GameObject, ObjectPool<GameObject>>();
+    private readonly Dictionary<GameObject, GameObject> prefabBySegment = new Dictionary<GameObject, GameObject>();
 
     void Start()
     {
@@ -72,8 +73,18 @@ public class SegmentSpawner : MonoBehaviour
     {
         if (player == null) return;
 
-        while (player.position.z + (segmentsAhead * segmentLength) > nextSpawnZ)
+        if (segmentLength <= 0f)
+        {
+            Debug.LogError("[SegmentSpawner] segmentLength must be positive; skipping spawn update.");
+            return;
+        }
+
+        int spawnsThisFrame = 0;
+        while (player.position.z + (segmentsAhead * segmentLength) > nextSpawnZ && spawnsThisFrame < 12)
+        {
             SpawnNextSegment();
+            spawnsThisFrame++;
+        }
 
         while (activeSegments.Count > segmentsAhead + 2)
         {
@@ -108,6 +119,7 @@ public class SegmentSpawner : MonoBehaviour
 		}
 
 		GameObject seg = pools[prefab].Get();
+		prefabBySegment[seg] = prefab;
 		seg.transform.position = new Vector3(0f, 0f, nextSpawnZ);
 		seg.transform.rotation = Quaternion.identity;
 		NotifyPoolGet(seg);
@@ -137,15 +149,19 @@ public class SegmentSpawner : MonoBehaviour
 
 	void ReleaseSegment(GameObject seg)
 	{
-		foreach (var kvp in pools)
+		if (seg == null) return;
+
+		if (prefabBySegment.TryGetValue(seg, out GameObject prefab) &&
+			prefab != null && pools.TryGetValue(prefab, out ObjectPool<GameObject> pool))
 		{
-			if (seg.name.StartsWith(kvp.Key.name))
-			{
-				kvp.Value.Release(seg);
-				return;
-			}
+			prefabBySegment.Remove(seg);
+			pool.Release(seg);
+			return;
 		}
-		Destroy(seg); 
+
+		NotifyPoolRelease(seg);
+		prefabBySegment.Remove(seg);
+		Destroy(seg);
 	}
 
     SegmentConfig PickWeightedSegment()
@@ -232,6 +248,9 @@ public class SegmentSpawner : MonoBehaviour
     public void ApplyJSONOverrides(string json)
     {
         if (string.IsNullOrEmpty(json) || segmentConfigs == null) return;
+
+        if (director != null)
+            director.RefreshBags();
 
         try
         {

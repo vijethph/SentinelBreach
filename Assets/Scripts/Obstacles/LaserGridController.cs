@@ -133,6 +133,7 @@ public class LaserGridController : MonoBehaviour, IPoolResettable
     public void ForceOff(float duration)
     {
         if (toggleCoroutine != null) StopCoroutine(toggleCoroutine);
+        if (overrideCoroutine != null) StopCoroutine(overrideCoroutine);
         toggleCoroutine = null;
         SetBeam(false);
         overrideCoroutine = StartCoroutine(ReEnableAfter(duration));
@@ -147,6 +148,7 @@ public class LaserGridController : MonoBehaviour, IPoolResettable
     public void GhostDisable(float duration)
     {
         if (toggleCoroutine != null) StopCoroutine(toggleCoroutine);
+        if (overrideCoroutine != null) StopCoroutine(overrideCoroutine);
         toggleCoroutine = null;
         SetBeam(false);
         overrideCoroutine = StartCoroutine(ReEnableAfter(duration));

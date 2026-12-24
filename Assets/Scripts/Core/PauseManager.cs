@@ -15,7 +15,18 @@ public class PauseManager : MonoBehaviour
     void Awake()
     {
         if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        else if (Instance != this) Destroy(gameObject);
+    }
+
+    void OnDisable()
+    {
+        if (TimeScaleManager.Instance != null)
+            TimeScaleManager.Instance.Release(TimeScaleChannel.Pause);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     [Header("UI References")]

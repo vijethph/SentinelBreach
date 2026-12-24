@@ -48,6 +48,9 @@ public class AndroidInputHandler : MonoBehaviour
     private Vector2 touchStartPos;
     private float   touchStartTime;
     private bool    isSwiping;
+    private int     activeFingerId = -1;
+    private readonly System.Collections.Generic.HashSet<int> consumedFingerIds = new System.Collections.Generic.HashSet<int>();
+    private bool    swipeActedThisFrame;
     private float   lastTapTimeLeft  = -1f;
     private float   lastTapTimeRight = -1f;
 
@@ -111,6 +114,8 @@ public class AndroidInputHandler : MonoBehaviour
             Touch t1 = Input.GetTouch(1);
             if (t0.phase == TouchPhase.Began && t1.phase == TouchPhase.Began)
             {
+                consumedFingerIds.Add(t0.fingerId);
+                consumedFingerIds.Add(t1.fingerId);
                 GadgetManager.Instance?.Activate(2);
                 return;
             }
@@ -123,12 +128,16 @@ public class AndroidInputHandler : MonoBehaviour
             case TouchPhase.Began:
                 touchStartPos  = touch.position;
                 touchStartTime = Time.realtimeSinceStartup;
+                activeFingerId = touch.fingerId;
                 isSwiping      = true;
+                if (IsPointerOverUI(touch.position, touch.fingerId))
+                    consumedFingerIds.Add(touch.fingerId);
                 break;
 
             case TouchPhase.Ended:
                 if (!isSwiping) break;
                 isSwiping = false;
+                if (consumedFingerIds.Remove(touch.fingerId)) break;
 
                 Vector2 delta    = touch.position - touchStartPos;
                 float   duration = Time.realtimeSinceStartup - touchStartTime;
@@ -137,6 +146,7 @@ public class AndroidInputHandler : MonoBehaviour
 
                 if (classification == "swipe")
                 {
+                    swipeActedThisFrame = true;
                     if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
                     {
                         playerController.SwipeLane(delta.x < 0f ? -1 : 1);
@@ -183,6 +193,13 @@ public class AndroidInputHandler : MonoBehaviour
 
     void HandleSensorInput()
     {
+        if (swipeActedThisFrame)
+        {
+            // A swipe already drove the player this frame; tilt waits for the next one.
+            swipeActedThisFrame = false;
+            return;
+        }
+
         HandleTiltLanes();
         HandleGyroJumpSlide();
         // Touch fallback actions are classified on touch Ended inside

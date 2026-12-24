@@ -170,14 +170,14 @@ public class GameManager : MonoBehaviour
     public void RestartGame()
     {
         FinalizeRunProgress();
-        Time.timeScale = 1f;
+        TimeScaleManager.EnsureInstance().ClearAll();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public void GoToMainMenu()
 	{
         FinalizeRunProgress();
-		Time.timeScale = 1f;
+		TimeScaleManager.EnsureInstance().ClearAll();
 		UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
 	}
 }

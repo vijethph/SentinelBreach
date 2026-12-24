@@ -24,12 +24,14 @@ public class SentinelEncounterController : MonoBehaviour
     public float baseTelegraphDuration = 1.2f;
     public int maxCycles = 3;
     public int bruteForceShardBonus = 50;
+    public float counterWindowTimeout = 4f;
 
     [Header("Optional HUD")]
     public TMPro.TextMeshProUGUI phaseBanner;
 
     private PlayerController playerController;
     private float telegraphTimer;
+    private float counterWindowTimer;
 
     public EncounterPhase Phase { get; private set; } = EncounterPhase.Idle;
     public bool IsEncounterActive => Phase != EncounterPhase.Idle;
@@ -50,7 +52,24 @@ public class SentinelEncounterController : MonoBehaviour
 
     void OnDestroy()
     {
+        AbortEncounter();
         if (Instance == this) Instance = null;
+    }
+
+    void OnDisable()
+    {
+        AbortEncounter();
+    }
+
+    public void AbortEncounter()
+    {
+        if (!IsEncounterActive) return;
+        Phase = EncounterPhase.Idle;
+        telegraphTimer = 0f;
+        counterWindowTimer = 0f;
+        if (SegmentSpawner.Instance != null)
+            SegmentSpawner.Instance.SetEncounterActive(false);
+        HideBanner();
     }
 
     void Start()
@@ -79,6 +98,7 @@ public class SentinelEncounterController : MonoBehaviour
 
         TelegraphDuration = ComputeTelegraphDuration();
         telegraphTimer = 0f;
+        counterWindowTimer = 0f;
         CyclesCompleted = 0;
         Phase = EncounterPhase.Telegraph;
 
@@ -93,13 +113,27 @@ public class SentinelEncounterController : MonoBehaviour
 
     public void AdvanceTime(float deltaTime)
     {
-        if (Phase != EncounterPhase.Telegraph) return;
-
-        telegraphTimer += Mathf.Max(0f, deltaTime);
-        if (telegraphTimer >= TelegraphDuration)
+        float dt = Mathf.Max(0f, deltaTime);
+        if (Phase == EncounterPhase.Telegraph)
         {
-            Phase = EncounterPhase.CounterWindow;
-            ShowBanner("COUNTER NOW — EMP / TIME-SLOW / GHOST");
+            telegraphTimer += dt;
+            if (telegraphTimer >= TelegraphDuration)
+            {
+                Phase = EncounterPhase.CounterWindow;
+                counterWindowTimer = 0f;
+                ShowBanner("COUNTER NOW \u2014 EMP / TIME-SLOW / GHOST");
+            }
+        }
+        else if (Phase == EncounterPhase.CounterWindow)
+        {
+            counterWindowTimer += dt;
+            if (counterWindowTimer >= Mathf.Max(0.5f, counterWindowTimeout))
+            {
+                Phase = EncounterPhase.Telegraph;
+                telegraphTimer = 0f;
+                counterWindowTimer = 0f;
+                ShowBanner("SURGE RETRIES \u2014 WATCH FOR THE SIGNAL");
+            }
         }
     }
 
@@ -121,6 +155,7 @@ public class SentinelEncounterController : MonoBehaviour
         {
             Phase = EncounterPhase.Telegraph;
             telegraphTimer = 0f;
+            counterWindowTimer = 0f;
             ShowBanner($"SURGE BROKEN — {CyclesCompleted}/{maxCycles}");
         }
 
@@ -131,6 +166,7 @@ public class SentinelEncounterController : MonoBehaviour
     {
         Phase = EncounterPhase.Idle;
         telegraphTimer = 0f;
+        counterWindowTimer = 0f;
         NextEncounterDistance += encounterInterval;
 
         if (SegmentSpawner.Instance != null)
@@ -143,7 +179,7 @@ public class SentinelEncounterController : MonoBehaviour
         }
 
         SentinelManager.Instance?.IncreaseTier();
-        ShowBanner("SENTINEL SURGE CLEARED");
+        HideBanner();
         RunFeedbackManager.Instance?.ShowMilestone("SENTINEL SURGE CLEARED +TIER");
         OnEncounterEnded?.Invoke();
     }
@@ -168,5 +204,11 @@ public class SentinelEncounterController : MonoBehaviour
             phaseBanner.text = text;
             phaseBanner.enabled = true;
         }
+    }
+
+    private void HideBanner()
+    {
+        if (phaseBanner != null)
+            phaseBanner.enabled = false;
     }
 }

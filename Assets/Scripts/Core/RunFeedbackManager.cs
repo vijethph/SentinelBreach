@@ -31,6 +31,13 @@ public class RunFeedbackManager : MonoBehaviour
         else if (Instance != this) Destroy(gameObject);
     }
 
+    void OnDisable()
+    {
+        if (milestoneCoroutine != null) StopCoroutine(milestoneCoroutine);
+        milestoneCoroutine = null;
+        if (milestoneRoot != null) milestoneRoot.SetActive(false);
+    }
+
     void OnDestroy()
     {
         if (Instance == this) Instance = null;

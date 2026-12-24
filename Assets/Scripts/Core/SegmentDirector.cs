@@ -24,6 +24,11 @@ public class SegmentDirector
         random = new System.Random(seed);
     }
 
+    public void RefreshBags()
+    {
+        bag.Clear();
+    }
+
     public void SetEncounterActive(bool active)
     {
         encounterActive = active;
