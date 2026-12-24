@@ -17,7 +17,12 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        else if (Instance != this) Destroy(gameObject);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     [Header("UI — HUD")]
@@ -43,6 +48,7 @@ public class GameManager : MonoBehaviour
 
     private float score    = 0f;
     private bool  gameOver = false;
+    private bool runProgressFinalized;
 	
 	
 	private int shardsThisRun   = 0;
@@ -68,9 +74,11 @@ public class GameManager : MonoBehaviour
             collectibleManager.OnShardCollected += UpdateShardUI;
 
         
-        gameOverPanel.SetActive(false);
-        hudPanel.SetActive(true);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (hudPanel != null) hudPanel.SetActive(true);
         Application.targetFrameRate = 60;
+        AudioManager.Instance?.ResetRunAudio();
+        TimeScaleManager.EnsureInstance().ClearAll();
 		
 		
 		if (collectibleManager != null)
@@ -109,54 +117,67 @@ public class GameManager : MonoBehaviour
 		if (shardText != null) shardText.text = $"SHARDS: {total}";
 	}
 
+    public int FinalizeRunProgress()
+    {
+        if (runProgressFinalized)
+            return 0;
+
+        runProgressFinalized = true;
+        float distance = playerController != null ? playerController.DistanceRun : 0f;
+        float bestDistance = PlayerPrefs.GetFloat("BestDistance", 0f);
+        if (distance > bestDistance)
+            PlayerPrefs.SetFloat("BestDistance", distance);
+
+        int committedXP = ProgressionManager.Instance != null ? ProgressionManager.Instance.CommitXP() : 0;
+        PlayerPrefs.Save();
+        CollectibleManager.Instance?.AcknowledgePendingShardSave();
+        return committedXP;
+    }
+
+    private static string FormatRunXP(int level, int earnedXP)
+    {
+        return $"CIPHER LVL {level}  |  +{earnedXP} XP";
+    }
+
     void HandleDeath()
-	{
-		if (gameOver) return;
-		gameOver = true;
-		
-		
-		if (PauseManager.Instance != null)
-			PauseManager.Instance.enabled = false;
+    {
+        if (gameOver) return;
+        gameOver = true;
 
-		playerController.StopRunning();
+        if (PauseManager.Instance != null)
+            PauseManager.Instance.enabled = false;
 
-		float dist = playerController != null ? playerController.DistanceRun : 0f;
-		float best = PlayerPrefs.GetFloat("BestDistance", 0f);
-		if (dist > best) { best = dist; PlayerPrefs.SetFloat("BestDistance", best); }
+        playerController?.StopRunning();
+        float distance = playerController != null ? playerController.DistanceRun : 0f;
+        int xpEarned = FinalizeRunProgress();
+        float bestDistance = PlayerPrefs.GetFloat("BestDistance", 0f);
+        int cipherLevel = PlayerPrefs.GetInt("CipherLevel", 1);
 
-		int xpEarned    = ProgressionManager.Instance?.GetXPEarnedThisRun() ?? 0;
+        if (goDistanceText != null) goDistanceText.text = $"Distance: {distance:F0}m";
+        if (goBestText != null) goBestText.text = $"Best: {bestDistance:F0}m";
+        if (goScoreText != null) goScoreText.text = $"Score: {(int)score:N0}";
+        if (goShardsText != null) goShardsText.text = $"Shards: {collectibleManager?.TotalShards ?? 0}";
+        if (goGadgetsText != null) goGadgetsText.text = $"Gadgets used: {GadgetManager.Instance?.TotalGadgetsUsed ?? 0}";
+        if (goCipherLevelText != null) goCipherLevelText.text = FormatRunXP(cipherLevel, xpEarned);
 
-		ProgressionManager.Instance?.CommitXP();
-
-		
-		
-	
-		int cipherLevel = PlayerPrefs.GetInt("CipherLevel", 1);
-		PlayerPrefs.Save();
-
-		goDistanceText.text = $"Distance: {dist:F0}m";
-		goBestText.text     = $"Best: {best:F0}m";
-		goScoreText.text    = $"Score: {(int)score:N0}";
-		goShardsText.text   = $"Shards: {collectibleManager?.TotalShards ?? 0}";
-		goGadgetsText.text  = $"Gadgets used: {GadgetManager.Instance?.TotalGadgetsUsed ?? 0}";
-		goCipherLevelText.text = $"CIPHER LVL {cipherLevel}  |  +{xpEarned} XP";
-
-		gameOverPanel.SetActive(true);
-		hudPanel.SetActive(false);
-		AudioManager.Instance?.PlayDeath();
-	}
+        if (gameOverPanel != null) gameOverPanel.SetActive(true);
+        if (hudPanel != null) hudPanel.SetActive(false);
+        AudioManager.Instance?.PlayDeath();
+    }
 
     
 
     public void RestartGame()
     {
-        Time.timeScale = 1f;
+        FinalizeRunProgress();
+        TimeScaleManager.EnsureInstance().ClearAll();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public void GoToMainMenu()
 	{
-		Time.timeScale = 1f;
+        FinalizeRunProgress();
+		TimeScaleManager.EnsureInstance().ClearAll();
 		UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
 	}
 }

@@ -7,7 +7,7 @@ using UnityEngine;
 
 
 
-public class TurretController : MonoBehaviour
+public class TurretController : MonoBehaviour, IPoolResettable
 {
     [Header("References")]
     public Transform turretHead;
@@ -16,8 +16,9 @@ public class TurretController : MonoBehaviour
     [Header("Settings")]
     public float detectionRange  = 14f;   
     public float fireInterval    = 1.2f;
-    public float rotationSpeed   = 12f;   
+    public float rotationSpeed   = 12f;
     public int   damage          = 20;
+    public float aimToleranceDegrees = 5f;
 
     [Header("Laser Flash VFX")]
     [Tooltip("Duration in seconds the laser line is visible after each shot.")]
@@ -55,7 +56,8 @@ public class TurretController : MonoBehaviour
 		}
 
         
-        laserLine = gameObject.AddComponent<LineRenderer>();
+        laserLine = gameObject.GetComponent<LineRenderer>();
+        if (laserLine == null) laserLine = gameObject.AddComponent<LineRenderer>();
         laserLine.positionCount    = 2;
         laserLine.startWidth       = 0.03f;
         laserLine.endWidth         = 0.03f;
@@ -85,6 +87,8 @@ public class TurretController : MonoBehaviour
 
         TrackPlayer();
 
+        if (!IsAimAligned()) return;
+
         fireTimer -= Time.deltaTime;
         if (fireTimer <= 0f)
         {
@@ -104,11 +108,20 @@ public class TurretController : MonoBehaviour
         );
     }
 
+    public bool IsAimAligned()
+    {
+        if (turretHead == null || player == null) return false;
+        Vector3 toPlayer = player.position - turretHead.position;
+        if (toPlayer.sqrMagnitude < 0.0001f) return false;
+        float angle = Vector3.Angle(turretHead.forward, toPlayer.normalized);
+        return angle <= aimToleranceDegrees;
+    }
+
     void Fire()
     {
         if (muzzle == null) return;
 
-        Vector3 fireDir = (player.position - muzzle.position).normalized;
+        Vector3 fireDir = muzzle.forward;
         Ray ray = new Ray(muzzle.position, fireDir);
 
         
@@ -133,6 +146,22 @@ public class TurretController : MonoBehaviour
         laserLine.enabled = true;
         yield return new WaitForSeconds(laserFlashDuration);
         laserLine.enabled = false;
+    }
+
+    public void OnPoolGet()
+    {
+        StopAllCoroutines();
+        isDisabled = false;
+        fireTimer = fireInterval;
+        if (turretHead != null) turretHead.gameObject.SetActive(true);
+        if (laserLine != null) laserLine.enabled = false;
+    }
+
+    public void OnPoolRelease()
+    {
+        StopAllCoroutines();
+        isDisabled = false;
+        if (laserLine != null) laserLine.enabled = false;
     }
 
     public void Disable(float duration) => StartCoroutine(DisableCoroutine(duration));

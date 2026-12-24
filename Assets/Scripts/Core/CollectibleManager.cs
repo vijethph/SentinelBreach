@@ -10,10 +10,34 @@ public class CollectibleManager : MonoBehaviour
     void Awake()
     {
         if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        else if (Instance != this) Destroy(gameObject);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    void Update()
+    {
+        if (shardSavePending && Time.unscaledTime >= nextShardSaveTime)
+            FlushPendingShardSave();
+    }
+
+    void OnApplicationPause(bool paused)
+    {
+        if (paused) FlushPendingShardSave();
+    }
+
+    void OnApplicationQuit()
+    {
+        FlushPendingShardSave();
     }
 
     public int TotalShards { get; private set; } = 0;
+
+    private bool shardSavePending;
+    private float nextShardSaveTime;
 
     public event Action<int> OnShardCollected;
     public event Action      OnShieldCollected;
@@ -28,9 +52,9 @@ public class CollectibleManager : MonoBehaviour
         {
             case CollectibleType.DataShard:
                 TotalShards += 10;
-				int runningTotal = PlayerPrefs.GetInt("TotalShards", 0) + 10;
-				PlayerPrefs.SetInt("TotalShards", runningTotal);
-				PlayerPrefs.Save();
+                int runningTotal = PlayerPrefs.GetInt("TotalShards", 0) + 10;
+                PlayerPrefs.SetInt("TotalShards", runningTotal);
+                RequestShardSave();
 
                 OnShardCollected?.Invoke(TotalShards);
 				AudioManager.Instance?.PlayShard();    
@@ -54,6 +78,7 @@ public class CollectibleManager : MonoBehaviour
 				break;
             case CollectibleType.GhostChip:
 				GhostChipEffect.Instance?.ActivateGhostMode();
+				SentinelEncounterController.Instance?.TryCounter("ghost");
 				OnGhostChipCollected?.Invoke();
 				Debug.Log("[Collectible] Ghost Chip collected — ghost mode active.");
 				break;
@@ -64,7 +89,27 @@ public class CollectibleManager : MonoBehaviour
 				break;
         }
     }
-	
+    private void RequestShardSave()
+    {
+        shardSavePending = true;
+    }
+
+    public void FlushPendingShardSave()
+    {
+        if (!shardSavePending)
+            return;
+
+        PlayerPrefs.Save();
+        shardSavePending = false;
+        nextShardSaveTime = Time.unscaledTime + 2f;
+    }
+
+    public void AcknowledgePendingShardSave()
+    {
+        shardSavePending = false;
+        nextShardSaveTime = Time.unscaledTime + 2f;
+    }
+
 	
 	public void NotifyBonusShards(int amount)
 	{

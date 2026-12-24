@@ -15,7 +15,18 @@ public class PauseManager : MonoBehaviour
     void Awake()
     {
         if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        else if (Instance != this) Destroy(gameObject);
+    }
+
+    void OnDisable()
+    {
+        if (TimeScaleManager.Instance != null)
+            TimeScaleManager.Instance.Release(TimeScaleChannel.Pause);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     [Header("UI References")]
@@ -42,7 +53,7 @@ public class PauseManager : MonoBehaviour
         if (IsPaused) return;
         IsPaused = true;
 
-        Time.timeScale = 0f;        
+        TimeScaleManager.EnsureInstance().Request(TimeScaleChannel.Pause, 0f);
         if (pausePanel != null) pausePanel.SetActive(true);
 
         foreach (var obj in hideWhilePaused)
@@ -56,7 +67,8 @@ public class PauseManager : MonoBehaviour
         if (!IsPaused) return;
         IsPaused = false;
 
-        Time.timeScale = 1f;
+        if (TimeScaleManager.Instance != null)
+            TimeScaleManager.Instance.Release(TimeScaleChannel.Pause);
         if (pausePanel != null) pausePanel.SetActive(false);
 
         foreach (var obj in hideWhilePaused)
@@ -66,10 +78,18 @@ public class PauseManager : MonoBehaviour
     }
 
     
+    public int FinalizeProgressBeforeQuit()
+    {
+        if (GameManager.Instance != null)
+            return GameManager.Instance.FinalizeRunProgress();
+        return ProgressionManager.Instance != null ? ProgressionManager.Instance.CommitXP() : 0;
+    }
+
     public void QuitToMenu()
     {
+        FinalizeProgressBeforeQuit();
         IsPaused = false;
-        Time.timeScale = 1f;
+        TimeScaleManager.EnsureInstance().ClearAll();
         UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
     }
 }

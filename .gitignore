@@ -565,8 +565,14 @@ crashlytics-build.properties
 
 # Snyk Security Extension - AI Rules (auto-generated)
 !README.md
-.github
-Documentation/
+.github/*
+!.github/workflows/
+!.github/workflows/**
+Documentation/*
 **/*.md
 job-logs.txt
 .vscode
+.agents/*
+.gitignore
+.superpowers
+skills-lock.json

@@ -4,7 +4,7 @@ using UnityEngine;
 
 public enum CollectibleType { DataShard, ShieldCell, SurgeToken, GhostChip, InvertChip }
 
-public class Collectible : MonoBehaviour
+public class Collectible : MonoBehaviour, IPoolResettable
 {
     public CollectibleType collectibleType;
     public int             value       = 10;
@@ -13,6 +13,48 @@ public class Collectible : MonoBehaviour
     public float           bobFreq     = 2f;
 
     private Vector3 startPos;
+    private SphereCollider triggerCollider;
+    private float baseTriggerRadius;
+
+    private void Awake()
+    {
+        CacheTriggerRadius();
+    }
+
+    private void OnEnable()
+    {
+        if (triggerCollider == null)
+            CacheTriggerRadius();
+
+        if (triggerCollider != null)
+        {
+            float rangeBonus = SkillTree.Instance != null ? SkillTree.Instance.GetHackRangeBonus() : 0f;
+            triggerCollider.radius = baseTriggerRadius + rangeBonus;
+        }
+    }
+
+    public void OnPoolGet()
+    {
+        // SegmentSpawner calls this after positioning the segment, so the bob
+        // origin is captured in the new segment's world space.
+        startPos = transform.position;
+        if (triggerCollider != null)
+            triggerCollider.enabled = true;
+        gameObject.SetActive(true);
+    }
+
+    public void OnPoolRelease()
+    {
+        if (triggerCollider != null)
+            triggerCollider.enabled = false;
+    }
+
+    private void CacheTriggerRadius()
+    {
+        triggerCollider = GetComponent<SphereCollider>();
+        if (triggerCollider != null)
+            baseTriggerRadius = triggerCollider.radius;
+    }
 
 	void Start()
 	{

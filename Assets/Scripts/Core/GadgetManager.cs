@@ -15,7 +15,18 @@ public class GadgetManager : MonoBehaviour
     void Awake()
     {
         if (Instance == null) Instance = this;
-        else Destroy(gameObject);
+        else if (Instance != this) Destroy(gameObject);
+    }
+
+    void OnDisable()
+    {
+        if (TimeScaleManager.Instance != null)
+            TimeScaleManager.Instance.Release(TimeScaleChannel.TimeSlow);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     
@@ -57,14 +68,8 @@ public class GadgetManager : MonoBehaviour
 
     void Update()
     {
-        
-        #if !UNITY_ANDROID
-		if (Input.GetKeyDown(KeyCode.Q)) Activate(0);
-		if (Input.GetKeyDown(KeyCode.E)) Activate(1);
-		if (Input.GetKeyDown(KeyCode.R)) Activate(2);
-		#endif
+        if (cooldownTimers == null) return;
 
-        
         for (int i = 0; i < cooldownTimers.Length; i++)
         {
             if (cooldownTimers[i] > 0f)
@@ -85,8 +90,15 @@ public class GadgetManager : MonoBehaviour
     
     public void Activate(int slot)
     {
+        if ((PauseManager.Instance != null && PauseManager.Instance.IsPaused) ||
+            (NarrativeChoiceUI.Instance != null && NarrativeChoiceUI.Instance.IsChoiceActive))
+        {
+            return;
+        }
+
+        if (slot < 0 || cooldownTimers == null || onCooldown == null) return;
         if (slot >= unlockedSlots) { Debug.Log($"[GadgetManager] Slot {slot} locked."); return; }
-        if (slot >= gadgetData.Length) return;
+        if (gadgetData == null || slot >= gadgetData.Length) return;
         if (onCooldown[slot]) return;
 
         GadgetData data = gadgetData[slot];
@@ -97,18 +109,21 @@ public class GadgetManager : MonoBehaviour
             ? SkillTree.Instance.GetGadgetCooldownMultiplier() : 1f;
         float cooldown = data.baseCooldown * cooldownMult;
 
+        int empAffected = 0;
         switch (data.gadgetId)
         {
             case "dash":      ExecuteDash(data.force); break;
-            case "emp":       ExecuteEMP(data.duration); break;
+            case "emp":       empAffected = ExecuteEMP(data.duration); break;
             case "timeslow":  ExecuteTimeSlow(data.duration); break;
             default: Debug.LogWarning($"Unknown gadget id: {data.gadgetId}"); return;
         }
-		
-		TotalGadgetsUsed++;
-		
-		
-		QuestManager.Instance?.NotifyGadgetUsed(data.gadgetId);
+
+        TotalGadgetsUsed++;
+        SentinelEncounterController.Instance?.TryCounter(data.gadgetId);
+        if (data.gadgetId == "emp")
+            QuestManager.Instance?.NotifyEMPUsed(empAffected);
+        else
+            QuestManager.Instance?.NotifyGadgetUsed(data.gadgetId);
 
         
         onCooldown[slot]     = true;
@@ -137,23 +152,31 @@ public class GadgetManager : MonoBehaviour
     
     
     
-    void ExecuteEMP(float duration)
+    int ExecuteEMP(float duration)
     {
         Vector3 origin = playerController != null
             ? playerController.transform.position : Vector3.zero;
 
         Collider[] hits = Physics.OverlapSphere(origin, empRadius);
-        int affected = 0;
+        var affectedEnemies = new HashSet<int>();
         foreach (Collider col in hits)
         {
-            TurretController tc = col.GetComponentInParent<TurretController>();
-            if (tc != null) { tc.Disable(duration); affected++; continue; }
+            TurretController turret = col.GetComponentInParent<TurretController>();
+            if (turret != null)
+            {
+                if (affectedEnemies.Add(turret.GetInstanceID()))
+                    turret.Disable(duration);
+                continue;
+            }
 
-            DronePatrol dp = col.GetComponentInParent<DronePatrol>();
-            if (dp != null) { dp.Disable(duration); affected++; }
+            DronePatrol drone = col.GetComponentInParent<DronePatrol>();
+            if (drone != null && affectedEnemies.Add(drone.GetInstanceID()))
+                drone.Disable(duration);
         }
-        Debug.Log($"[GadgetManager] EMP activated. Affected {affected} enemies.");
-		AudioManager.Instance?.PlayEMP();	
+
+        Debug.Log($"[GadgetManager] EMP activated. Affected {affectedEnemies.Count} enemies.");
+		AudioManager.Instance?.PlayEMP();
+        return affectedEnemies.Count;
     }
 
     
@@ -168,13 +191,18 @@ public class GadgetManager : MonoBehaviour
 
     System.Collections.IEnumerator TimeSlowCoroutine(float duration)
     {
-        Time.timeScale = 0.3f;
-        Time.fixedDeltaTime = 0.02f * Time.timeScale;
-        Debug.Log("[GadgetManager] TIME-SLOW activated.");
-        yield return new WaitForSecondsRealtime(duration);
-        Time.timeScale = 1f;
-        Time.fixedDeltaTime = 0.02f;
-        Debug.Log("[GadgetManager] TIME-SLOW ended.");
+        TimeScaleManager.EnsureInstance().Request(TimeScaleChannel.TimeSlow, 0.3f);
+        try
+        {
+            Debug.Log("[GadgetManager] TIME-SLOW activated.");
+            yield return new WaitForSecondsRealtime(duration);
+        }
+        finally
+        {
+            if (TimeScaleManager.Instance != null)
+                TimeScaleManager.Instance.Release(TimeScaleChannel.TimeSlow);
+            Debug.Log("[GadgetManager] TIME-SLOW ended.");
+        }
     }
 
     
@@ -200,18 +228,18 @@ public class GadgetManager : MonoBehaviour
     
 
     public float GetCooldownTimer(int slot) =>
-        slot < cooldownTimers.Length ? cooldownTimers[slot] : 0f;
+        cooldownTimers != null && slot >= 0 && slot < cooldownTimers.Length ? cooldownTimers[slot] : 0f;
 
     public float GetMaxCooldown(int slot)
     {
-        if (slot >= gadgetData.Length || gadgetData[slot] == null) return 1f;
+        if (gadgetData == null || slot < 0 || slot >= gadgetData.Length || gadgetData[slot] == null) return 1f;
         float mult = SkillTree.Instance != null
             ? SkillTree.Instance.GetGadgetCooldownMultiplier() : 1f;
         return gadgetData[slot].baseCooldown * mult;
     }
 
     public bool IsOnCooldown(int slot) =>
-        slot < onCooldown.Length && onCooldown[slot];
+        onCooldown != null && slot >= 0 && slot < onCooldown.Length && onCooldown[slot];
 
     public bool IsUnlocked(int slot) => slot < unlockedSlots;
 	

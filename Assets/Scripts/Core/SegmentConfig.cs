@@ -21,4 +21,10 @@ public class SegmentConfig : ScriptableObject
     [Tooltip("Minimum SENTINEL tier required to spawn this segment.")]
     [Range(1, 5)]
     public int minSentinelTier = 1;
+
+    [Tooltip("Recovery/open segment used to give the player breathing room after hazards.")]
+    public bool isRecoverySegment;
+
+    [Tooltip("Hazard segment. The director inserts a recovery segment after three in a row.")]
+    public bool isHazardSegment;
 }

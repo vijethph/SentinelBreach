@@ -16,3 +16,5 @@ MonoBehaviour:
   spawnWeight: 40
   minDistance: 30
   minSentinelTier: 1
+  isRecoverySegment: 0
+  isHazardSegment: 1

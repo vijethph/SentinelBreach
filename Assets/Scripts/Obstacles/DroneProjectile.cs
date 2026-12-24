@@ -1,7 +1,4 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-
 
 [RequireComponent(typeof(SphereCollider))]
 public class DroneProjectile : MonoBehaviour
@@ -19,26 +16,27 @@ public class DroneProjectile : MonoBehaviour
     [Tooltip("Damage dealt to CIPHER on hit.")]
     public int damage = 15;
 
-    
-    private Vector3 velocity;       
-    private float   verticalVel;    
-    private float   age = 0f;
-    private bool    hasHit = false;
+    private Vector3 velocity;
+    private float verticalVel;
+    private float age;
+    private bool hasHit;
+    private SphereCollider sphereCollider;
 
-    
+    private void Awake()
+    {
+        sphereCollider = GetComponent<SphereCollider>();
+    }
 
-    
-    
-    
     public void Launch(Vector3 direction, float upAngle = 5f)
     {
-        
         direction.y = Mathf.Tan(upAngle * Mathf.Deg2Rad);
-        direction    = direction.normalized;
+        direction = direction.normalized;
 
-        velocity    = direction * launchSpeed;
+        velocity = direction * launchSpeed;
         verticalVel = velocity.y;
-        velocity.y  = 0f;   
+        velocity.y = 0f;
+        hasHit = false;
+        age = 0f;
     }
 
     void Update()
@@ -48,45 +46,45 @@ public class DroneProjectile : MonoBehaviour
         age += Time.deltaTime;
         if (age >= lifetime) { Destroy(gameObject); return; }
 
-        
-        
-        
-        Vector3 horizontalMove = velocity * Time.deltaTime;
-
-        
-        
-        
         verticalVel += gravity * Time.deltaTime;
-        float verticalMove = verticalVel * Time.deltaTime;
+        Vector3 displacement = velocity * Time.deltaTime + new Vector3(0f, verticalVel * Time.deltaTime, 0f);
+        float distance = displacement.magnitude;
+        Vector3 start = transform.position;
 
-        
-        transform.position += horizontalMove + new Vector3(0f, verticalMove, 0f);
+        if (distance > 0.0001f)
+        {
+            float radius = sphereCollider != null ? sphereCollider.radius * Mathf.Max(transform.lossyScale.x, 0.01f) : 0.1f;
+            RaycastHit[] hits = Physics.SphereCastAll(start, radius, displacement.normalized, distance);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null || hit.collider.CompareTag("Projectile") || hit.collider.CompareTag("Enemy"))
+                    continue;
+                if (hit.collider.isTrigger && !hit.collider.CompareTag("Player"))
+                    continue;
+
+                hasHit = true;
+                transform.position = start + displacement.normalized * Mathf.Max(0f, hit.distance);
+                if (hit.collider.CompareTag("Player"))
+                {
+                    hit.collider.GetComponent<PlayerHealth>()?.TakeDamage(damage, transform.position);
+                }
+                Destroy(gameObject);
+                return;
+            }
+        }
+
+        transform.position = start + displacement;
     }
 
     void OnTriggerEnter(Collider other)
     {
         if (hasHit) return;
-		
-		if (other.CompareTag("Projectile")) return;
-		if (other.CompareTag("Enemy"))      return;
+        if (other.CompareTag("Projectile") || other.CompareTag("Enemy")) return;
 
+        hasHit = true;
         if (other.CompareTag("Player"))
-        {
-            hasHit = true;
-            other.GetComponent<PlayerHealth>()
-                 ?.TakeDamage(damage, transform.position);
-            Destroy(gameObject);
-			return;
-        }
-        else if (!other.CompareTag("Enemy") && !other.CompareTag("Projectile"))
-        {
-            
-            hasHit = true;
-            Destroy(gameObject);
-        } else if (!other.isTrigger)
-		{
-			hasHit = true;
-			Destroy(gameObject);
-		}
+            other.GetComponent<PlayerHealth>()?.TakeDamage(damage, transform.position);
+        Destroy(gameObject);
     }
 }

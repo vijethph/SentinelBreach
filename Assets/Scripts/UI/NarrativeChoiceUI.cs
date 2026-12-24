@@ -1,36 +1,44 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-
-
-
-
-
 
 public class NarrativeChoiceUI : MonoBehaviour
 {
     public static NarrativeChoiceUI Instance { get; private set; }
 
-    void Awake()
-    {
-        if (Instance == null) Instance = this;
-        else Destroy(gameObject);
-    }
-
     [Header("Panel")]
     public GameObject choicePanel;
 
-    [Tooltip("Seconds before auto-choosing Stealth if player doesn't respond.")]
-    public float autoChoiceTimeout = 5f;
+    [Tooltip("Real seconds before the terminal prompt expires with no hack.")]
+    public float autoChoiceTimeout = 1.25f;
+
+    [Tooltip("Time scale while choosing; the run keeps moving slowly.")]
+    public float choiceTimeScale = 0.35f;
 
     private Coroutine timeoutCoroutine;
 
-    
+    public bool IsChoiceActive { get; private set; }
+
+    void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else if (Instance != this) Destroy(gameObject);
+    }
+
+    void OnDestroy()
+    {
+        if (timeoutCoroutine != null) StopCoroutine(timeoutCoroutine);
+        ReleaseTimeScale();
+        if (Instance == this) Instance = null;
+    }
+
     public void ShowChoice()
     {
         if (choicePanel == null) return;
+        if (IsChoiceActive) return;
+
+        IsChoiceActive = true;
         choicePanel.SetActive(true);
-        Time.timeScale = 0f;   
+        TimeScaleManager.EnsureInstance().Request(TimeScaleChannel.Terminal, choiceTimeScale);
 
         if (timeoutCoroutine != null) StopCoroutine(timeoutCoroutine);
         timeoutCoroutine = StartCoroutine(AutoChoiceAfterTimeout());
@@ -38,9 +46,11 @@ public class NarrativeChoiceUI : MonoBehaviour
 
     IEnumerator AutoChoiceAfterTimeout()
     {
-        yield return new WaitForSecondsRealtime(autoChoiceTimeout);
-        
-        OnStealthChosen();
+        yield return new WaitForSecondsRealtime(Mathf.Max(0.05f, autoChoiceTimeout));
+
+        // Timeout means the hack was not completed — never a free route reward.
+        timeoutCoroutine = null;
+        HidePanel();
     }
 
     public void OnStealthChosen()
@@ -59,7 +69,14 @@ public class NarrativeChoiceUI : MonoBehaviour
 
     void HidePanel()
     {
+        IsChoiceActive = false;
         if (choicePanel != null) choicePanel.SetActive(false);
-        Time.timeScale = 1f;
+        ReleaseTimeScale();
+    }
+
+    private void ReleaseTimeScale()
+    {
+        if (TimeScaleManager.Instance != null)
+            TimeScaleManager.Instance.Release(TimeScaleChannel.Terminal);
     }
 }

@@ -10,6 +10,10 @@ using System.Linq;
 
 public class SegmentSpawner : MonoBehaviour
 {
+    public static SegmentSpawner Instance { get; private set; }
+
+    private SegmentDirector director;
+
     [Header("Segment Configs (assign all SegmentConfig SOs)")]
     public SegmentConfig[] segmentConfigs;
 
@@ -22,24 +26,65 @@ public class SegmentSpawner : MonoBehaviour
     private Transform player;
 	private Dictionary<GameObject, ObjectPool<GameObject>> pools
     = new Dictionary<GameObject, ObjectPool<GameObject>>();
+    private readonly Dictionary<GameObject, GameObject> prefabBySegment = new Dictionary<GameObject, GameObject>();
 
     void Start()
     {
         player = GameObject.FindGameObjectWithTag("Player")?.transform;
         if (player == null) { Debug.LogError("SegmentSpawner: No Player found!"); return; }
 
-        LoadJSONOverrides();
+        director = new SegmentDirector(segmentConfigs, UnityEngine.Random.Range(0, int.MaxValue));
 
+#if UNITY_ANDROID || UNITY_WEBGL || UNITY_IOS
+        // Spawn with ScriptableObject defaults immediately (the floor must exist
+        // on frame one); streamed JSON overrides apply to later picks when loaded.
+        SpawnInitialSegments();
+        StartCoroutine(LoadJSONOverridesAsync());
+#else
+        LoadJSONOverrides();
+        SpawnInitialSegments();
+#endif
+    }
+
+    private void SpawnInitialSegments()
+    {
         for (int i = 0; i < segmentsAhead; i++)
             SpawnNextSegment();
+    }
+
+    void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else if (Instance != this) Destroy(gameObject);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    public void SetEncounterActive(bool active)
+    {
+        if (director != null)
+            director.SetEncounterActive(active);
     }
 
     void Update()
     {
         if (player == null) return;
 
-        while (player.position.z + (segmentsAhead * segmentLength) > nextSpawnZ)
+        if (segmentLength <= 0f)
+        {
+            Debug.LogError("[SegmentSpawner] segmentLength must be positive; skipping spawn update.");
+            return;
+        }
+
+        int spawnsThisFrame = 0;
+        while (player.position.z + (segmentsAhead * segmentLength) > nextSpawnZ && spawnsThisFrame < 12)
+        {
             SpawnNextSegment();
+            spawnsThisFrame++;
+        }
 
         while (activeSegments.Count > segmentsAhead + 2)
         {
@@ -52,7 +97,12 @@ public class SegmentSpawner : MonoBehaviour
     void SpawnNextSegment()
 	{
 		SegmentConfig chosen = PickWeightedSegment();
-		if (chosen == null || chosen.segmentPrefab == null) return;
+		if (chosen == null || chosen.segmentPrefab == null)
+		{
+			Debug.LogWarning("[SegmentSpawner] No valid segment config available; advancing spawn cursor to avoid a stall.");
+			nextSpawnZ += segmentLength;
+			return;
+		}
 
 		GameObject prefab = chosen.segmentPrefab;
 
@@ -62,38 +112,68 @@ public class SegmentSpawner : MonoBehaviour
 			pools[prefab] = new ObjectPool<GameObject>(
 				createFunc:  () => Instantiate(prefab),
 				actionOnGet: obj => obj.SetActive(true),
-				actionOnRelease: obj => obj.SetActive(false),
+				actionOnRelease: OnSegmentReleasedToPool,
 				actionOnDestroy: obj => Destroy(obj),
 				defaultCapacity: 3, maxSize: 10
 			);
 		}
 
 		GameObject seg = pools[prefab].Get();
+		prefabBySegment[seg] = prefab;
 		seg.transform.position = new Vector3(0f, 0f, nextSpawnZ);
 		seg.transform.rotation = Quaternion.identity;
+		NotifyPoolGet(seg);
 		activeSegments.Enqueue(seg);
 		nextSpawnZ += segmentLength;
 	}
 	
+	private void OnSegmentReleasedToPool(GameObject seg)
+	{
+		NotifyPoolRelease(seg);
+		seg.SetActive(false);
+	}
+
+	public static void NotifyPoolGet(GameObject segment)
+	{
+		if (segment == null) return;
+		foreach (IPoolResettable resettable in segment.GetComponentsInChildren<IPoolResettable>(true))
+			resettable.OnPoolGet();
+	}
+
+	public static void NotifyPoolRelease(GameObject segment)
+	{
+		if (segment == null) return;
+		foreach (IPoolResettable resettable in segment.GetComponentsInChildren<IPoolResettable>(true))
+			resettable.OnPoolRelease();
+	}
+
 	void ReleaseSegment(GameObject seg)
 	{
-		
-		
-		foreach (var kvp in pools)
+		if (seg == null) return;
+
+		if (prefabBySegment.TryGetValue(seg, out GameObject prefab) &&
+			prefab != null && pools.TryGetValue(prefab, out ObjectPool<GameObject> pool))
 		{
-			if (seg.name.StartsWith(kvp.Key.name))
-			{
-				kvp.Value.Release(seg);
-				return;
-			}
+			prefabBySegment.Remove(seg);
+			pool.Release(seg);
+			return;
 		}
-		Destroy(seg); 
+
+		NotifyPoolRelease(seg);
+		prefabBySegment.Remove(seg);
+		Destroy(seg);
 	}
 
     SegmentConfig PickWeightedSegment()
     {
         float dist = player != null ? player.position.z : 0f;
         int   tier = SentinelManager.Instance != null ? SentinelManager.Instance.currentTier : 1;
+
+        if (director == null)
+            director = new SegmentDirector(segmentConfigs, UnityEngine.Random.Range(0, int.MaxValue));
+        SegmentConfig directed = director.NextSegment(dist, tier);
+        if (directed != null)
+            return directed;
 
         
         var eligible = segmentConfigs
@@ -102,7 +182,19 @@ public class SegmentSpawner : MonoBehaviour
                         && tier >= c.minSentinelTier)
             .ToList();
 
-        if (eligible.Count == 0) return segmentConfigs[0]; 
+        if (eligible.Count == 0)
+        {
+            // Fall back to the first authored config that has a prefab, if any.
+            if (segmentConfigs != null)
+            {
+                foreach (SegmentConfig config in segmentConfigs)
+                {
+                    if (config != null && config.segmentPrefab != null)
+                        return config;
+                }
+            }
+            return null;
+        }
 
         int totalWeight = eligible.Sum(c => c.spawnWeight);
         int roll = Random.Range(0, totalWeight);
@@ -118,14 +210,50 @@ public class SegmentSpawner : MonoBehaviour
 
     
 
+    IEnumerator LoadJSONOverridesAsync()
+    {
+        string json = null;
+        string path = System.IO.Path.Combine(Application.streamingAssetsPath, "segment_config.json");
+
+#if UNITY_ANDROID || UNITY_WEBGL || UNITY_IOS
+        using (var request = UnityEngine.Networking.UnityWebRequest.Get(path))
+        {
+            yield return request.SendWebRequest();
+            if (request.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
+                json = request.downloadHandler.text;
+            else
+                Debug.LogWarning($"[SegmentSpawner] StreamingAssets JSON load failed: {request.error}");
+        }
+#else
+        if (System.IO.File.Exists(path))
+        {
+            try { json = System.IO.File.ReadAllText(path); }
+            catch (System.Exception e) { Debug.LogWarning($"[SegmentSpawner] Failed to load JSON config: {e.Message}"); }
+        }
+        yield return null;
+#endif
+
+        if (!string.IsNullOrEmpty(json))
+            ApplyJSONOverrides(json);
+    }
+
     void LoadJSONOverrides()
     {
         string path = System.IO.Path.Combine(Application.streamingAssetsPath, "segment_config.json");
         if (!System.IO.File.Exists(path)) return;
+        try { ApplyJSONOverrides(System.IO.File.ReadAllText(path)); }
+        catch (System.Exception e) { Debug.LogWarning($"[SegmentSpawner] Failed to load JSON config: {e.Message}"); }
+    }
+
+    public void ApplyJSONOverrides(string json)
+    {
+        if (string.IsNullOrEmpty(json) || segmentConfigs == null) return;
+
+        if (director != null)
+            director.RefreshBags();
 
         try
         {
-            string json = System.IO.File.ReadAllText(path);
             SegmentConfigJSON data = JsonUtility.FromJson<SegmentConfigJSON>(json);
             if (data == null || data.overrides == null) return;
 
@@ -144,7 +272,7 @@ public class SegmentSpawner : MonoBehaviour
         }
         catch (System.Exception e)
         {
-            Debug.LogWarning($"[SegmentSpawner] Failed to load JSON config: {e.Message}");
+            Debug.LogWarning($"[SegmentSpawner] Failed to parse JSON config: {e.Message}");
         }
     }
 
