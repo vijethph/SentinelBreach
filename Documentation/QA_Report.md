@@ -36,6 +36,20 @@ idempotent-commit and invalid-config regression paths.
 - Captures: `Documentation/Captures/track-a-inversion-ceiling.png`,
   `track-a-inversion-recovered.png`.
 
+## Release-gate verification (done)
+
+- Full PlayMode suite: **55/55 passed** (job `90e02ab6207448adbe4333d46a7a362e`).
+- Windows build: succeeded, `Build/Review/SentinelBreach.exe` (243 MB, 0 errors).
+- Android build: succeeded, `Build/Review/SentinelBreach.apk` (63,537,429 bytes);
+  installed with ADB on `OP535DL1`; launched
+  `com.AbstergoIndustries.SentinelBreach`; main menu, Start Game tap, gameplay,
+  lane swipe and quest completion verified on device; logcat shows all six
+  StreamingAssets JSON overrides applied on Android and no fatal errors in
+  the sampled window. Captures: `android-launch2.png`, `android-gameplay.png`,
+  `android-swipe.png`.
+- Live Editor smoke: forced 501 m triggered the SENTINEL encounter
+  Telegraph -> CounterWindow automatically (`track-a-encounter.png`).
+
 ## Known remaining checks for the release gate
 
 - Fresh-profile and level-cap profile runs; real death/restart and quit-to-menu transitions.
