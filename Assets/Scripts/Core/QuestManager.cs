@@ -55,7 +55,12 @@ public class QuestManager : MonoBehaviour
             return;
         }
 
-        List<QuestData> pool = new List<QuestData>(allQuests);
+        List<QuestData> pool = new List<QuestData>();
+        foreach (QuestData quest in allQuests)
+        {
+            if (quest != null && IsQuestEligible(quest))
+                pool.Add(quest);
+        }
         
         for (int i = pool.Count - 1; i > 0; i--)
         {
@@ -72,6 +77,11 @@ public class QuestManager : MonoBehaviour
             activeQuests[i] = pool[i];
 
         Debug.Log($"[QuestManager] Active quests: {string.Join(", ", System.Array.ConvertAll(activeQuests, q => q.questId))}");
+    }
+
+    private static bool IsQuestEligible(QuestData quest)
+    {
+        return quest.questType != QuestType.UseEMPOnEnemies || PlayerPrefs.GetInt("CipherLevel", 1) >= 2;
     }
 
     void SubscribeToEvents()
@@ -144,8 +154,14 @@ public class QuestManager : MonoBehaviour
     
     public void NotifyGadgetUsed(string gadgetId)
     {
-        if (gadgetId == "dash") IncrementQuests(QuestType.UseGadget, 1);
-        if (gadgetId == "emp")  IncrementQuests(QuestType.UseEMPOnEnemies, 1);
+        if (gadgetId == "dash")
+            IncrementQuests(QuestType.UseGadget, 1);
+    }
+
+    public void NotifyEMPUsed(int affectedEnemies)
+    {
+        if (affectedEnemies >= 3)
+            IncrementQuests(QuestType.UseEMPOnEnemies, 1);
     }
 
     

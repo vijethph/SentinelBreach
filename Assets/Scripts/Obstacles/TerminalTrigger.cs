@@ -26,8 +26,7 @@ public class TerminalTrigger : MonoBehaviour
         if (NarrativeChoiceUI.Instance != null)
             NarrativeChoiceUI.Instance.ShowChoice();
 
-        QuestManager.Instance?.NotifyExfilReached(); 
-        ProgressionManager.Instance?.OnExfilReached();
+        ProgressionManager.Instance?.OnTerminalHacked();
 
         
         if (screenRenderer != null)

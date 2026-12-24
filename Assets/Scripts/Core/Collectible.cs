@@ -13,6 +13,32 @@ public class Collectible : MonoBehaviour
     public float           bobFreq     = 2f;
 
     private Vector3 startPos;
+    private SphereCollider triggerCollider;
+    private float baseTriggerRadius;
+
+    private void Awake()
+    {
+        CacheTriggerRadius();
+    }
+
+    private void OnEnable()
+    {
+        if (triggerCollider == null)
+            CacheTriggerRadius();
+
+        if (triggerCollider != null)
+        {
+            float rangeBonus = SkillTree.Instance != null ? SkillTree.Instance.GetHackRangeBonus() : 0f;
+            triggerCollider.radius = baseTriggerRadius + rangeBonus;
+        }
+    }
+
+    private void CacheTriggerRadius()
+    {
+        triggerCollider = GetComponent<SphereCollider>();
+        if (triggerCollider != null)
+            baseTriggerRadius = triggerCollider.radius;
+    }
 
 	void Start()
 	{

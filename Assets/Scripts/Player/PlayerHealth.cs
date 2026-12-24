@@ -66,7 +66,10 @@ public class PlayerHealth : MonoBehaviour
 
         
         if (sourcePosition != default)
-			playerController?.ApplyKnockback(sourcePosition, knockbackForce);
+        {
+            float resistance = SkillTree.Instance != null ? SkillTree.Instance.GetKnockbackResistance() : 1f;
+            playerController?.ApplyKnockback(sourcePosition, knockbackForce * resistance);
+        }
 		
 		GetComponentInChildren<Animator>()
         ?.SetTrigger(Animator.StringToHash("hitTrigger"));

@@ -66,8 +66,16 @@ public class PauseManager : MonoBehaviour
     }
 
     
+    public int FinalizeProgressBeforeQuit()
+    {
+        if (GameManager.Instance != null)
+            return GameManager.Instance.FinalizeRunProgress();
+        return ProgressionManager.Instance != null ? ProgressionManager.Instance.CommitXP() : 0;
+    }
+
     public void QuitToMenu()
     {
+        FinalizeProgressBeforeQuit();
         IsPaused = false;
         Time.timeScale = 1f;
         UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");

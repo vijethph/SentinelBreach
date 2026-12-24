@@ -97,18 +97,20 @@ public class GadgetManager : MonoBehaviour
             ? SkillTree.Instance.GetGadgetCooldownMultiplier() : 1f;
         float cooldown = data.baseCooldown * cooldownMult;
 
+        int empAffected = 0;
         switch (data.gadgetId)
         {
             case "dash":      ExecuteDash(data.force); break;
-            case "emp":       ExecuteEMP(data.duration); break;
+            case "emp":       empAffected = ExecuteEMP(data.duration); break;
             case "timeslow":  ExecuteTimeSlow(data.duration); break;
             default: Debug.LogWarning($"Unknown gadget id: {data.gadgetId}"); return;
         }
-		
-		TotalGadgetsUsed++;
-		
-		
-		QuestManager.Instance?.NotifyGadgetUsed(data.gadgetId);
+
+        TotalGadgetsUsed++;
+        if (data.gadgetId == "emp")
+            QuestManager.Instance?.NotifyEMPUsed(empAffected);
+        else
+            QuestManager.Instance?.NotifyGadgetUsed(data.gadgetId);
 
         
         onCooldown[slot]     = true;
@@ -137,23 +139,31 @@ public class GadgetManager : MonoBehaviour
     
     
     
-    void ExecuteEMP(float duration)
+    int ExecuteEMP(float duration)
     {
         Vector3 origin = playerController != null
             ? playerController.transform.position : Vector3.zero;
 
         Collider[] hits = Physics.OverlapSphere(origin, empRadius);
-        int affected = 0;
+        var affectedEnemies = new HashSet<int>();
         foreach (Collider col in hits)
         {
-            TurretController tc = col.GetComponentInParent<TurretController>();
-            if (tc != null) { tc.Disable(duration); affected++; continue; }
+            TurretController turret = col.GetComponentInParent<TurretController>();
+            if (turret != null)
+            {
+                if (affectedEnemies.Add(turret.GetInstanceID()))
+                    turret.Disable(duration);
+                continue;
+            }
 
-            DronePatrol dp = col.GetComponentInParent<DronePatrol>();
-            if (dp != null) { dp.Disable(duration); affected++; }
+            DronePatrol drone = col.GetComponentInParent<DronePatrol>();
+            if (drone != null && affectedEnemies.Add(drone.GetInstanceID()))
+                drone.Disable(duration);
         }
-        Debug.Log($"[GadgetManager] EMP activated. Affected {affected} enemies.");
-		AudioManager.Instance?.PlayEMP();	
+
+        Debug.Log($"[GadgetManager] EMP activated. Affected {affectedEnemies.Count} enemies.");
+		AudioManager.Instance?.PlayEMP();
+        return affectedEnemies.Count;
     }
 
     
