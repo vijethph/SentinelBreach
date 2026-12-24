@@ -32,7 +32,7 @@
   <h3 align="center">SentinelBreach</h3>
 
   <p align="center">
-    A cyberpunk corridor runner — infiltrate AXIOM Corp, hack terminals on the run, and outrun the SENTINEL security AI.
+    A cyberpunk corridor runner: infiltrate AXIOM Corp, hack terminals on the run, and outrun the SENTINEL security AI.
     <br />
     <a href="#about-the-project"><strong>Explore the docs »</strong></a>
     <br />
@@ -78,17 +78,17 @@
 
 [![SentinelBreach Main Menu][product-screenshot]](https://github.com/vijethph/SentinelBreach)
 
-**SentinelBreach** is a 3D endless runner set inside a futuristic corporate facility.
-You play as **CIPHER**, a data courier with neural-hacking implants, infiltrating
-AXIOM Corp's server vaults. The autonomous security AI **SENTINEL** escalates its
-defenses the deeper you run — faster speeds, tougher hazards, and periodic timed
-surges you must counter with your gadgets.
+SentinelBreach is a 3D endless runner set inside a futuristic corporate facility.
+You play as CIPHER, a data courier with neural-hacking implants, breaking into
+AXIOM Corp's server vaults. SENTINEL, the facility's security AI, gets faster and
+nastier the further you run, and periodically charges a surge you have to counter
+with your gadgets.
 
-The game blends fast three-lane corridor running with on-the-run terminal hacking
-choices, gadget play, quests, and persistent progression. It is built with Unity
-2022.3 using custom-written movement/gravity physics, a seeded segment director,
-pooled infinite streaming, and full PC (keyboard) and Android (touch + tilt)
-support.
+Alongside the running there is terminal hacking (choose Stealth or Brute Force
+without stopping), gadgets, quests and persistent progression. Movement and
+gravity are custom code, segments come from a seeded director, and the corridor
+streams in from a pool. It runs on PC with a keyboard and on Android with touch
+and tilt.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -107,19 +107,17 @@ Core stack: **Unity 2022.3.62f3 (LTS)** · C# · Built-in Render Pipeline · Pos
 
 | Screenshot | Description |
 | :---: | :--- |
-| <img src="Assets/Images/mainmenu.png" alt="SentinelBreach main menu" width="480"> | **Main menu** — title screen with level/XP progress, and Start Game, Upgrades, and Abort Mission options. |
-| <img src="Assets/Images/hudgameplay.jpg" alt="PC gameplay with HUD" width="480"> | **Gameplay (PC)** — CIPHER sprinting the corridor at 739 m with the health bar, shard counter, SENTINEL threat level, gadget slots, and quest tracker. |
-| <img src="Assets/Images/androidplay.jpg" alt="Android gameplay" width="480"> | **Gameplay (Android)** — on-device run at 875 m with touch gadget buttons, tilt calibration, and on-screen control hints. |
-| <img src="Assets/Images/terminalbranch.jpg" alt="Terminal hack choice prompt" width="480"> | **Terminal hack choice** — pick a Stealth or Brute Force approach mid-run while the corridor keeps moving in slow motion. |
-| <img src="Assets/Images/upgradesscreen.png" alt="Upgrades skill tree screen" width="480"> | **Upgrades screen** — five skill nodes (Neural Speed, Nano Shield, Hack Range, Gadget Efficiency, Knockback Resistance) bought with collected shards. |
-| <img src="Assets/Images/gameover.png" alt="Game over results screen" width="480"> | **Captured (game over)** — run results with distance, best distance, score, shards, gadgets used, and XP earned. |
+| <img src="Assets/Images/mainmenu.png" alt="SentinelBreach main menu" width="480"> | Main menu: title screen with level/XP progress, and Start Game, Upgrades, and Abort Mission options. |
+| <img src="Assets/Images/hudgameplay.jpg" alt="PC gameplay with HUD" width="480"> | Gameplay (PC): CIPHER sprinting the corridor at 739 m with the health bar, shard counter, SENTINEL threat level, gadget slots, and quest tracker. |
+| <img src="Assets/Images/androidplay.jpg" alt="Android gameplay" width="480"> | Gameplay (Android): on-device run at 875 m with touch gadget buttons, tilt calibration, and on-screen control hints. |
+| <img src="Assets/Images/terminalbranch.jpg" alt="Terminal hack choice prompt" width="480"> | Terminal hack choice: pick a Stealth or Brute Force approach mid-run while the corridor keeps moving in slow motion. |
+| <img src="Assets/Images/upgradesscreen.png" alt="Upgrades skill tree screen" width="480"> | Upgrades screen: five skill nodes (Neural Speed, Nano Shield, Hack Range, Gadget Efficiency, Knockback Resistance) bought with collected shards. |
+| <img src="Assets/Images/gameover.png" alt="Game over results screen" width="480"> | Captured (game over): run results with distance, best distance, score, shards, gadgets used, and XP earned. |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- GETTING STARTED -->
 ## Getting Started
-
-To get a local copy up and running, follow these simple steps.
 
 ### Prerequisites
 
@@ -145,13 +143,11 @@ To get a local copy up and running, follow these simple steps.
 <!-- USAGE -->
 ## Usage
 
-Dodge laser grids, turrets and drones by switching lanes, jumping and sliding;
-grab pickups, hack terminals without stopping, and spend shards on permanent
-upgrades between runs. Every 500 m the SENTINEL charges a surge: watch for the
-signal, then counter it with EMP, Time-Slow or a Ghost Chip. Survive as long as
-you can and chase your best distance.
-
-_See [Controls](#controls) for the full input map, and [Features](#features) for a breakdown of the gameplay systems._
+Dodge laser grids, turrets and drones by switching lanes, jumping and sliding.
+Pick up shards and other items along the way, hack terminals in passing, and
+spend shards on permanent upgrades between runs. Every 500 m SENTINEL charges a
+surge: watch for the signal, then counter it with EMP, Time-Slow or a Ghost Chip.
+Runs end when your health does. Your best distance is saved either way.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -226,10 +222,8 @@ See the [open issues](https://github.com/vijethph/SentinelBreach/issues) for a f
 <!-- CONTRIBUTING -->
 ## Contributing
 
-Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
-
-If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
-Don't forget to give the project a star! Thanks again!
+Contributions are welcome. If you spot a bug or have an idea for a feature, open
+an issue first so we don't duplicate work. To contribute code:
 
 1. Fork the Project
 2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
