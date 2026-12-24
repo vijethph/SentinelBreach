@@ -127,19 +127,19 @@ public class DifficultyManager : MonoBehaviour
     
     
     public float LaserHeight
-	{
-		get
-		{
-			int lvl = CurrentLevel;
-			
-			
-			if (lvl <= 2) return -0.8f;   
-			if (lvl <= 4) return -1.4f;   
-			if (lvl <= 6) return -0.4f;   
-			if (lvl <= 8) return -1.6f;   
-			return -0.9f;                  
-		}
-	}
+    {
+        get
+        {
+            int lvl = CurrentLevel;
+            // Positive authored offsets: ~0.5 m beams must be jumped, ~1.2 m beams
+            // can be jumped or slid under. Alternating values stay readable at speed.
+            if (lvl <= 2) return 0.5f;
+            if (lvl <= 4) return 1.2f;
+            if (lvl <= 6) return 0.5f;
+            if (lvl <= 8) return 1.2f;
+            return 0.9f;
+        }
+    }
 
     
     public float LaserOnDuration

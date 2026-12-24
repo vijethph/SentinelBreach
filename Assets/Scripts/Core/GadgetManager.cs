@@ -57,14 +57,8 @@ public class GadgetManager : MonoBehaviour
 
     void Update()
     {
-        
-        #if !UNITY_ANDROID
-		if (Input.GetKeyDown(KeyCode.Q)) Activate(0);
-		if (Input.GetKeyDown(KeyCode.E)) Activate(1);
-		if (Input.GetKeyDown(KeyCode.R)) Activate(2);
-		#endif
+        if (cooldownTimers == null) return;
 
-        
         for (int i = 0; i < cooldownTimers.Length; i++)
         {
             if (cooldownTimers[i] > 0f)
@@ -85,6 +79,13 @@ public class GadgetManager : MonoBehaviour
     
     public void Activate(int slot)
     {
+        if ((PauseManager.Instance != null && PauseManager.Instance.IsPaused) ||
+            (NarrativeChoiceUI.Instance != null && NarrativeChoiceUI.Instance.IsChoiceActive))
+        {
+            return;
+        }
+
+        if (slot < 0 || cooldownTimers == null || onCooldown == null) return;
         if (slot >= unlockedSlots) { Debug.Log($"[GadgetManager] Slot {slot} locked."); return; }
         if (slot >= gadgetData.Length) return;
         if (onCooldown[slot]) return;
@@ -107,6 +108,7 @@ public class GadgetManager : MonoBehaviour
         }
 
         TotalGadgetsUsed++;
+        SentinelEncounterController.Instance?.TryCounter(data.gadgetId);
         if (data.gadgetId == "emp")
             QuestManager.Instance?.NotifyEMPUsed(empAffected);
         else
@@ -178,12 +180,11 @@ public class GadgetManager : MonoBehaviour
 
     System.Collections.IEnumerator TimeSlowCoroutine(float duration)
     {
-        Time.timeScale = 0.3f;
-        Time.fixedDeltaTime = 0.02f * Time.timeScale;
+        TimeScaleManager.EnsureInstance().Request(TimeScaleChannel.TimeSlow, 0.3f);
         Debug.Log("[GadgetManager] TIME-SLOW activated.");
         yield return new WaitForSecondsRealtime(duration);
-        Time.timeScale = 1f;
-        Time.fixedDeltaTime = 0.02f;
+        if (TimeScaleManager.Instance != null)
+            TimeScaleManager.Instance.Release(TimeScaleChannel.TimeSlow);
         Debug.Log("[GadgetManager] TIME-SLOW ended.");
     }
 
@@ -210,18 +211,18 @@ public class GadgetManager : MonoBehaviour
     
 
     public float GetCooldownTimer(int slot) =>
-        slot < cooldownTimers.Length ? cooldownTimers[slot] : 0f;
+        cooldownTimers != null && slot >= 0 && slot < cooldownTimers.Length ? cooldownTimers[slot] : 0f;
 
     public float GetMaxCooldown(int slot)
     {
-        if (slot >= gadgetData.Length || gadgetData[slot] == null) return 1f;
+        if (gadgetData == null || slot < 0 || slot >= gadgetData.Length || gadgetData[slot] == null) return 1f;
         float mult = SkillTree.Instance != null
             ? SkillTree.Instance.GetGadgetCooldownMultiplier() : 1f;
         return gadgetData[slot].baseCooldown * mult;
     }
 
     public bool IsOnCooldown(int slot) =>
-        slot < onCooldown.Length && onCooldown[slot];
+        onCooldown != null && slot >= 0 && slot < onCooldown.Length && onCooldown[slot];
 
     public bool IsUnlocked(int slot) => slot < unlockedSlots;
 	
