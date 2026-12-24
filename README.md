@@ -1,235 +1,287 @@
-# SentinelBreach
+<!-- Improved compatibility of back to top link: See: https://github.com/othneildrew/Best-README-Template/pull/73 -->
+<a id="readme-top"></a>
+<!--
+*** Thanks for checking out the Best-README-Template. If you have a suggestion
+*** that would make this better, please fork the repo and create a pull request
+*** or simply open an issue with the tag "enhancement".
+*** Don't forget to give the project a star!
+*** Thanks again! Now go create something AMAZING! :D
+-->
 
-A cyberpunk corridor runner where you infiltrate a corporate AI facility, hack terminals on the run, and outpace an escalating autonomous security system.
+<!-- PROJECT SHIELDS -->
+<!--
+*** I'm using markdown "reference style" links for readability.
+*** Reference links are enclosed in brackets [ ] instead of parentheses ( ).
+*** See the bottom of this document for the declaration of the reference variables
+*** for contributors-url, forks-url, etc. This is an optional, concise syntax you may use.
+*** https://www.markdownguide.org/basic-syntax/#reference-style-links
+-->
+[![Contributors][contributors-shield]][contributors-url]
+[![Forks][forks-shield]][forks-url]
+[![Stargazers][stars-shield]][stars-url]
+[![Issues][issues-shield]][issues-url]
+[![Apache-2.0 License][license-shield]][license-url]
+
+<!-- PROJECT LOGO -->
+<br />
+<div align="center">
+  <a href="https://github.com/vijethph/SentinelBreach">
+    <img src="Assets/Art/security-breach.png" alt="SentinelBreach Logo" width="120" height="120">
+  </a>
+
+  <h3 align="center">SentinelBreach</h3>
+
+  <p align="center">
+    A cyberpunk corridor runner — infiltrate AXIOM Corp, hack terminals on the run, and outrun the SENTINEL security AI.
+    <br />
+    <a href="#about-the-project"><strong>Explore the docs »</strong></a>
+    <br />
+    <br />
+    <a href="#screenshots">View Screenshots</a>
+    &middot;
+    <a href="https://github.com/vijethph/SentinelBreach/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
+    &middot;
+    <a href="https://github.com/vijethph/SentinelBreach/issues/new?labels=enhancement&template=feature-request---.md">Request Feature</a>
+  </p>
+</div>
 
 <!-- TABLE OF CONTENTS -->
 <details>
   <summary>Table of Contents</summary>
   <ol>
-    <li><a href="#about-the-project">About The Project</a></li>
+    <li>
+      <a href="#about-the-project">About The Project</a>
+      <ul>
+        <li><a href="#built-with">Built With</a></li>
+      </ul>
+    </li>
+    <li><a href="#screenshots">Screenshots</a></li>
+    <li><a href="#getting-started">Getting Started</a>
+      <ul>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+      </ul>
+    </li>
+    <li><a href="#usage">Usage</a></li>
     <li><a href="#features">Features</a></li>
-    <li><a href="#getting-started">Getting Started</a></li>
-    <li><a href="#gameplay-systems">Gameplay Systems</a></li>
     <li><a href="#controls">Controls</a></li>
-    <li><a href="#building-and-deployment">Building and Deployment</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
     <li><a href="#contributing">Contributing</a></li>
     <li><a href="#license">License</a></li>
     <li><a href="#contact">Contact</a></li>
+    <li><a href="#acknowledgments">Acknowledgments</a></li>
   </ol>
 </details>
 
----
-
+<!-- ABOUT THE PROJECT -->
 ## About The Project
 
-**SentinelBreach** is a 3D endless runner set in a futuristic corporate facility. You play as CIPHER, a data courier with neural-hacking implants, infiltrating AXIOM Corp's server vaults beneath the city. SENTINEL, an autonomous security AI, escalates its defenses as you descend deeper.
+[![SentinelBreach Main Menu][product-screenshot]](https://github.com/vijethph/SentinelBreach)
 
-The game combines fast-paced corridor navigation with strategic gadget usage, persistent progression, and dynamic difficulty scaling. Built with Unity 2022.3, it features custom-written physics, procedural level generation, infinite streaming, event-driven architecture, and support for both PC and Android.
+**SentinelBreach** is a 3D endless runner set inside a futuristic corporate facility.
+You play as **CIPHER**, a data courier with neural-hacking implants, infiltrating
+AXIOM Corp's server vaults. The autonomous security AI **SENTINEL** escalates its
+defenses the deeper you run — faster speeds, tougher hazards, and periodic timed
+surges you must counter with your gadgets.
 
-### Key Features
+The game blends fast three-lane corridor running with on-the-run terminal hacking
+choices, gadget play, quests, and persistent progression. It is built with Unity
+2022.3 using custom-written movement/gravity physics, a seeded segment director,
+pooled infinite streaming, and full PC (keyboard) and Android (touch + tilt)
+support.
 
-- Endless procedurally-generated corridor with 30-unit segments
-- Three-lane navigation with smooth lane-switching
-- Custom gravity and jump physics
-- Five obstacle types: laser grids, turrets, drones, terminals, and exfiltration checkpoints
-- Four collectibles: Data Shards, Shield Cells, Surge Tokens, Ghost Chips
-- Three gadgets with cooldown management: Dash, EMP, Time-Slow
-- Quest pool of 8 with 3 random quests per run
-- Persistent progression through a skill tree (5 nodes × 3 levels), character levels 1–10, and best-distance tracking
-- Android support with accelerometer and touch controls alongside PC keyboard
-- Event-driven UI with HUD, pause menu, and game-over stats
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+### Built With
+
+* [![Unity][Unity-shield]][Unity-url]
+* [![CSharp][CSharp-shield]][CSharp-url]
+* [![Cinemachine][Cinemachine-shield]][Cinemachine-url]
+
+Core stack: **Unity 2022.3.62f3 (LTS)** · C# · Built-in Render Pipeline · Post Processing Stack v2 · Cinemachine 2.10.7 · Input System 1.14.2 · TextMeshPro / uGUI · Unity Test Framework
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- SCREENSHOTS -->
+## Screenshots
+
+| Screenshot | Description |
+| :---: | :--- |
+| <img src="Assets/Images/mainmenu.png" alt="SentinelBreach main menu" width="480"> | **Main menu** — title screen with level/XP progress, and Start Game, Upgrades, and Abort Mission options. |
+| <img src="Assets/Images/hudgameplay.jpg" alt="PC gameplay with HUD" width="480"> | **Gameplay (PC)** — CIPHER sprinting the corridor at 739 m with the health bar, shard counter, SENTINEL threat level, gadget slots, and quest tracker. |
+| <img src="Assets/Images/androidplay.jpg" alt="Android gameplay" width="480"> | **Gameplay (Android)** — on-device run at 875 m with touch gadget buttons, tilt calibration, and on-screen control hints. |
+| <img src="Assets/Images/terminalbranch.jpg" alt="Terminal hack choice prompt" width="480"> | **Terminal hack choice** — pick a Stealth or Brute Force approach mid-run while the corridor keeps moving in slow motion. |
+| <img src="Assets/Images/upgradesscreen.png" alt="Upgrades skill tree screen" width="480"> | **Upgrades screen** — five skill nodes (Neural Speed, Nano Shield, Hack Range, Gadget Efficiency, Knockback Resistance) bought with collected shards. |
+| <img src="Assets/Images/gameover.png" alt="Game over results screen" width="480"> | **Captured (game over)** — run results with distance, best distance, score, shards, gadgets used, and XP earned. |
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- GETTING STARTED -->
+## Getting Started
+
+To get a local copy up and running, follow these simple steps.
+
+### Prerequisites
+
+* **Unity Editor 2022.3.62f3 (LTS)** — install via Unity Hub, with:
+  * Android Build Support module (only needed for Android builds)
+  * A C# IDE (Visual Studio or Rider)
+* **Git** for version control
+* **Android SDK 26+**, NDK, and JDK (bundled with Unity's Android module) for device builds
+
+### Installation
+
+1. Clone the repo
+   ```sh
+   git clone https://github.com/vijethph/SentinelBreach.git
+   ```
+2. Open the project in Unity Hub and select the cloned `SentinelBreach` folder
+3. Let Unity import the project (first load can take a few minutes). Check the Console (Window → General → Console) for errors.
+4. Open the main scene in the Project window: `Assets/Scenes/Game.unity`
+5. Press **Play** (Ctrl+P on Windows) to run the game in the Editor
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- USAGE -->
+## Usage
+
+Dodge laser grids, turrets and drones by switching lanes, jumping and sliding;
+grab pickups, hack terminals without stopping, and spend shards on permanent
+upgrades between runs. Every 500 m the SENTINEL charges a surge: watch for the
+signal, then counter it with EMP, Time-Slow or a Ghost Chip. Survive as long as
+you can and chase your best distance.
+
+_See [Controls](#controls) for the full input map, and [Features](#features) for a breakdown of the gameplay systems._
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- FEATURES -->
 ## Features
 
 ### Gameplay
 
-- **Procedural Generation** - Infinite corridor built from reusable 30-unit segments with weighted spawn pools
-- **Multi-Lane Movement** - Three lanes with smooth horizontal transitions; jump and slide for obstacle avoidance
-- **Hazard Variety** - Laser grids (timed barriers), turrets (tracking fire), drones (patrol collision), terminals (quest triggers), exfil checkpoints
-- **Collectibles System** - Data Shards (currency), Shield Cells (invulnerability), Surge Tokens (cooldown refill), Ghost Chips (obstacle disabler)
-- **Gadget Mechanics** - Dash (forward boost), EMP (stun enemies), Time-Slow (slowdown effect) with individual cooldowns
-- **Quest System** - Pool of 8 quests, 3 random per run; event-driven completion tracking
-- **Progressive Difficulty** - SENTINEL tier increases every checkpoint; obstacle spawn rates and complexity scale with distance
-- **Dynamic Camera** - Cinemachine-driven follow camera with shake feedback for hits
-- **Audio System** - Background music with dynamic pitch ramping, SFX for all actions (jump, hit, shard, gadget)
+- **Endless corridor** — infinite streaming of pooled 30-unit segments, directed by a seeded `SegmentDirector`
+- **Fair pacing** — shuffle-bag selection with anti-repeat rules and a recovery segment after hazard streaks
+- **SENTINEL surges** — a visible, gadget-gated encounter every 500 m+(600 m thereafter): telegraph → counter window (EMP / Time-Slow / Ghost)
+- **On-the-run hacking** — terminal choices (Stealth vs Brute Force) resolve in slow motion without pausing the run
+- **Hazards** — timed laser grids, aim-tracking turrets, patrolling drones that fire projectiles, terminals and exfil checkpoints
+- **Collectibles** — Data Shards, Shield Cells, Surge Tokens, Ghost Chips, and Invert Chips (gravity-flip runs on the ceiling)
+- **Gadgets** — Dash, EMP and Time-Slow with cooldowns, level unlocks and skill modifiers
+- **Quests** — 3 active quests per run from a pool of 8, tracked live in the HUD
+- **Persistent progression** — character levels 1–10, a 5-node skill tree, shard bank and best-distance record
 
 ### Technical Highlights
 
-- **Custom Physics** - Gravity, jump, and knockback implemented with manual velocity math
-- **Event-Driven Architecture** - Decoupled systems via Unity events
-- **Object Pooling** - Efficient segment spawning/despawning for seamless infinite levels
-- **JSON-Driven Configuration** - Segment weights and spawn overrides via StreamingAssets (moddable without recompiling)
-- **Persistent Progression** - PlayerPrefs-backed skill tree and character level system
-- **Multi-Platform Input** - Unified input handling for PC keyboard and Android accelerometer/touch
-- **Collision Management** - CharacterController for movement, raycasts for gadget fire, triggers for collectibles
+- **Custom physics** — gravity, jumping, sliding, knockback and ceiling-running implemented with manual velocity math and `CharacterController` collision flags
+- **Single time-scale owner** — pause, terminal slow-mo, exfil, hit-stop and Time-Slow compose through one manager instead of fighting over `Time.timeScale`
+- **Pooled lifecycle** — every recycled segment fully resets pickups, lasers, terminals and disabled obstacles
+- **Data-driven tuning** — segment weights/distances in `Assets/StreamingAssets/segment_config.json` (loaded asynchronously on Android), gadget/quest/skill ScriptableObjects
+- **Tested** — 55 PlayMode regression tests covering inversion, movement/camera, progression, pooling, time/input, hazards and Track A systems
+- **Multi-platform** — PC keyboard/mouse plus Android touch swipes, taps and accelerometer tilt, verified on a real device
 
-## Getting Started
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-### Prerequisites
-
-- **Unity Editor 2022.3.62f3** (LTS) with:
-  - Core modules (UI, Physics)
-  - Android Build Support (if targeting Android)
-  - Visual Studio or Rider (C# IDE)
-- **Git** for version control
-- **Android SDK 26+**, Android NDK, and JDK (for Android builds)
-
-### Installation
-
-1. **Clone the repository**
-
-   ```bash
-   git clone https://github.com/vijethph/SentinelBreach.git
-   cd SentinelBreach
-   ```
-
-2. **Open in Unity Hub**
-   - Launch Unity Hub and select **Open**
-   - Choose the SentinelBreach folder
-   - Unity loads with version 2022.3.62f3
-
-3. **Wait for import**
-   - Assets, scripts, and dependencies import automatically
-   - Check Console (Window → General → Console) for errors
-   - Initial load may take a few minutes
-
-4. **Open the main scene**
-   - In Project window, navigate to `Assets/Scenes/Game.unity`
-   - Double-click to load
-
-5. **Play**
-   - Press Play or Ctrl+P (Win) / Cmd+P (Mac)
-   - Use arrow keys or WASD to move through the corridor
-
-### Building for Android
-
-1. **File → Build Settings**
-2. Switch platform to **Android**
-3. Add open scene to build list
-4. Click **Player Settings** and configure:
-   - Package Name: `com.yourname.sentinelbreach`
-   - Minimum API: Android 8.0 (API 26)
-   - Target API: Automatic (Highest Installed)
-5. **Build and Run** or create an APK
-
-## Gameplay Systems
-
-### Movement & Navigation
-
-**CharacterController-based runner** with auto-forward velocity (~8 m/s). Three lanes positioned at X = -2.5, 0, +2.5 with smooth 0.1-second transitions. Jump applies upward velocity (~12 m/s) with custom gravity accumulation (-25 m/s²). Slide reduces capsule height, applies forward boost, and locks lane changes for ~0.8 seconds.
-
-**Knockback Physics** - On damage, enemies apply a directional impulse to knockbackVelocity. Decay follows exponential lerp at 5 m/s decay rate, creating natural momentum loss over time.
-
-### Infinite Level Streaming
-
-SegmentSpawner maintains a queue of active segments. It spawns new ones when the player is about 150 units ahead and destroys ones 60+ units behind. Each segment is 30 units long. Spawn weighting is configurable through `Assets/StreamingAssets/segment_config.json` for runtime tweaks or ScriptableObject assets as a fallback. Six segment types exist: Open (empty), Laser, Turret, Drone, Terminal, and Exfil.
-
-### Obstacles
-
-| Type             | Behavior                                                     | Interaction                        |
-| ---------------- | ------------------------------------------------------------ | ---------------------------------- |
-| **Laser Grid**   | Toggles on/off with timed windows; instant damage on contact | TriggerStay collision              |
-| Turret           | Tracks player with raycast, fires projectiles                | Raycast hit + projectile collision |
-| Drone            | Patrols segment with sine-wave flight                        | Overlap damage                     |
-| Terminal         | Trigger zone for quests and progression                      | TriggerEnter                       |
-| Exfil Checkpoint | 500m milestone, escalates difficulty                         | TriggerEnter                       |
-
-Obstacles support disable/pause commands through LaserToggle.ForceOff, TurretController.Disable, and DronePatrol.Disable for gadget effects.
-
-### Collectibles
-
-Data Shard adds to your run total and persistent shard pool with UI feedback. Shield Cell activates temporary invulnerability and shows a visual overlay. Surge Token refills all gadget cooldowns over about 3 seconds. Ghost Chip disables obstacles for 5 seconds with a full-screen tint overlay. All pickups trigger quest updates.
-
-### Gadgets
-
-| Gadget        | Action            | Cooldown | Effect                             |
-| ------------- | ----------------- | -------- | ---------------------------------- |
-| Dash (Q)      | Directional boost | 5s       | Forward impulse, knockback += 18   |
-| EMP (E)       | Stun all enemies  | 8s       | Turrets and drones disabled for 4s |
-| Time-Slow (R) | Global slowdown   | 12s      | Time.timeScale = 0.3 for 2s        |
-
-GadgetData ScriptableObjects set cooldown, duration, and force. GadgetManager handles activation, cooldown tracking, and UI lockouts.
-
-### Progression Systems
-
-The Skill Tree has 5 nodes (Neural Speed, Nano Shield, Hack Range, Gadget Efficiency, Knockback Resistance), each with 3 levels. Level cost scales with tier. Perks apply permanent multipliers: Neural Speed grants +5% run speed per level, Nano Shield adds +25% max health, Hack Range reduces gadget cooldowns, Gadget Efficiency lowers time-slow cooldown, and Knockback Resistance cuts knockback force.
-
-CIPHER levels from 1–10 through accumulated XP. Each run earns XP based on distance (0.1 per meter) and quest completion (+50 XP per quest). Level ups grant permanent stat boosts. Best distance is tracked via PlayerPrefs key `BestDistance`.
-
-Quests draw from a pool of 8 assets (CollectShards, DodgeHits, UseGadgets, and more), with 3 randomly selected per run. Event callbacks update quest progress.
-
+<!-- CONTROLS -->
 ## Controls
 
-### PC (Keyboard + Input System Action Map)
+### PC
 
-| Action               | Key          |
-| -------------------- | ------------ |
-| Move Left            | A or ← Arrow |
-| Move Right           | D or → Arrow |
-| Jump                 | Space        |
-| Slide                | Left Ctrl    |
-| Gadget 1 (Dash)      | Q            |
-| Gadget 2 (EMP)       | E            |
-| Gadget 3 (Time-Slow) | R            |
-| Pause                | ESC or P     |
+| Action | Input |
+| :--- | :--- |
+| Move left / right | `A` / `D` or `←` / `→` |
+| Jump | `Space` or `↑` |
+| Slide | `Left Ctrl` or `↓` |
+| Dash / EMP / Time-Slow | `Q` / `E` / `R` |
+| Pause | `Esc` |
 
-### Android (Accelerometer + Touch Fallback)
+### Android
 
-| Action     | Input             |
-| ---------- | ----------------- |
-| Lane Left  | Tilt device left  |
-| Lane Right | Tilt device right |
-| Jump       | Swipe up          |
-| Slide      | Swipe down        |
-| Gadgets    | On-screen buttons |
-| Pause      | Pause button      |
+| Action | Input |
+| :--- | :--- |
+| Move left / right | Swipe horizontally, or tilt the device |
+| Jump | Swipe up |
+| Slide | Swipe down |
+| Gadgets | On-screen buttons (double-tap left/right halves, two-finger tap for Time-Slow) |
+| Pause | On-screen pause button |
 
-## Building and Deployment
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-### PC Standalone
+<!-- ROADMAP -->
+## Roadmap
 
-1. **File → Build Settings**
-2. Switch to **PC, Mac & Linux Standalone**
-3. Configure **Player Settings** as needed
-4. **Build** to generate executable
+- [x] Core endless runner loop (lanes, jump/slide, hazards, pickups, gadgets, quests)
+- [x] Persistent progression (levels, skill tree, best distance)
+- [x] InvertChip gravity running and corridor-safe camera
+- [x] Fairness pass: seeded segment director, hazard resets, correct XP/perks/quest rules
+- [x] SENTINEL surge encounter and on-the-run terminal hacking
+- [x] PC + Android builds verified on a real device
+- [ ] Release-gate polish: fresh-profile/level-cap runs, FPS matrix, death/restart transition recordings
+- [ ] Audio mixer buses and settings UI
+- [ ] Difficulty/segment audit at running speed and store-page assets
 
-### Android APK/AAB
+See the [open issues](https://github.com/vijethph/SentinelBreach/issues) for a full list of proposed features (and known issues).
 
-1. **File → Build Settings → Android**
-2. Add `Assets/Scenes/Game.unity` to build list
-3. **Player Settings:**
-   - Package Name: `io.github.vijethph.sentinelbreach`
-   - Minimum API: Android 8.0 (API 26)
-   - Graphics: OpenGL ES 3.0
-4. **Build and Run** to device or create APK
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-### Development Tips
-
-- Use `Assets/StreamingAssets/segment_config.json` to tweak spawn weights without recompiling
-- Gadget cooldowns and forces are configurable via ScriptableObject assets
-- Add new obstacle types by creating SegmentConfig + prefab, then assigning to SegmentSpawner
-- Quests are data-driven; create new QuestData assets to expand quest pool
-- Skill Tree values are tuned via SkillData assets
-
+<!-- CONTRIBUTING -->
 ## Contributing
 
-Contributions welcome! To contribute:
+Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/YourFeatureName`
-3. Make changes
-4. Commit: `git commit -m 'Add: Brief description'`
-5. Push: `git push origin feature/YourFeatureName`
-6. Open a pull request
+If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
+Don't forget to give the project a star! Thanks again!
 
-**Code Guidelines:**
-Follow C# naming conventions: PascalCase for classes and public methods, camelCase for private. Use meaningful variable names and keep methods focused on a single responsibility. Comment only when logic is complex or non-obvious. Don't break existing scene wiring or manager dependencies. Test on both PC and Android if your changes touch input or platform-specific code.
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- LICENSE -->
 ## License
 
-Licensed under Apache License 2.0. See LICENSE file for details.
+Distributed under the Apache License 2.0. See `LICENSE` for more information.
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- CONTACT -->
 ## Contact
 
-- Game built by [Vijeth](https://github.com/vijethph)
-- Repository: <https://github.com/vijethph/SentinelBreach>
+Vijeth — [github.com/vijethph](https://github.com/vijethph)
+
+Project Link: [https://github.com/vijethph/SentinelBreach](https://github.com/vijethph/SentinelBreach)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- ACKNOWLEDGMENTS -->
+## Acknowledgments
+
+* [Best-README-Template](https://github.com/othneildrew/Best-README-Template) — README structure and layout
+* [Unity](https://unity.com/) — game engine, Cinemachine, Input System and Post Processing Stack
+* Kenney and Sci-Fi environment/UI asset packs used in-game (see `Documentation/references.txt`)
+* Project icon (`Assets/Art/security-breach.png`) via [Flaticon](https://www.flaticon.com/) — see `Documentation/references.txt` for attribution details
+* Orbitron / Electrolize fonts under the SIL Open Font License (notices retained with the project)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+<!-- MARKDOWN LINKS & IMAGES -->
+<!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
+[contributors-shield]: https://img.shields.io/github/contributors/vijethph/SentinelBreach.svg?style=for-the-badge
+[contributors-url]: https://github.com/vijethph/SentinelBreach/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/vijethph/SentinelBreach.svg?style=for-the-badge
+[forks-url]: https://github.com/vijethph/SentinelBreach/network/members
+[stars-shield]: https://img.shields.io/github/stars/vijethph/SentinelBreach.svg?style=for-the-badge
+[stars-url]: https://github.com/vijethph/SentinelBreach/stargazers
+[issues-shield]: https://img.shields.io/github/issues/vijethph/SentinelBreach.svg?style=for-the-badge
+[issues-url]: https://github.com/vijethph/SentinelBreach/issues
+[license-shield]: https://img.shields.io/github/license/vijethph/SentinelBreach.svg?style=for-the-badge&logo=apache
+[license-url]: LICENSE
+[Unity-shield]: https://img.shields.io/badge/Unity-2022.3.62f3-000000?style=for-the-badge&logo=unity&logoColor=white
+[Unity-url]: https://unity.com/
+[CSharp-shield]: https://img.shields.io/badge/C%23-239120?style=for-the-badge&logo=csharp&logoColor=white
+[CSharp-url]: https://learn.microsoft.com/dotnet/csharp/
+[Cinemachine-shield]: https://img.shields.io/badge/Cinemachine-2.10.7-000000?style=for-the-badge
+[Cinemachine-url]: https://docs.unity3d.com/Packages/com.unity.cinemachine@2.10/manual/index.html
+[product-screenshot]: Assets/Images/mainmenu.png
