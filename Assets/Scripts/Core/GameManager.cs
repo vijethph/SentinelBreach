@@ -74,9 +74,11 @@ public class GameManager : MonoBehaviour
             collectibleManager.OnShardCollected += UpdateShardUI;
 
         
-        gameOverPanel.SetActive(false);
-        hudPanel.SetActive(true);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (hudPanel != null) hudPanel.SetActive(true);
         Application.targetFrameRate = 60;
+        AudioManager.Instance?.ResetRunAudio();
+        TimeScaleManager.EnsureInstance().ClearAll();
 		
 		
 		if (collectibleManager != null)

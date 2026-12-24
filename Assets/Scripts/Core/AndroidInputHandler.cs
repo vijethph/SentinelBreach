@@ -132,39 +132,42 @@ public class AndroidInputHandler : MonoBehaviour
 
                 Vector2 delta    = touch.position - touchStartPos;
                 float   duration = Time.realtimeSinceStartup - touchStartTime;
-                float   dist     = delta.magnitude;
                 bool    leftHalf = touchStartPos.x < Screen.width * 0.5f;
+                string classification = ClassifyTouch(delta, duration);
 
-                if (dist >= swipeThreshold && duration <= maxSwipeTime)
+                if (classification == "swipe")
                 {
-                    
                     if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
                     {
-                        
                         playerController.SwipeLane(delta.x < 0f ? -1 : 1);
                     }
-                    else
-                    {
-                        
-                        if (delta.y > 0f) playerController.SwipeJump();
-                        else              playerController.SwipeSlide();
-                    }
+                    else if (delta.y > 0f) playerController.SwipeJump();
+                    else              playerController.SwipeSlide();
                 }
-                else if (dist < 20f && duration < 0.2f)
+                else if (classification == "tap")
                 {
-                    
-                    if (IsPointerOverUI(touch.position)) break;
+                    if (IsPointerOverUI(touch.position, touch.fingerId)) break;
 
                     if (leftHalf)
                     {
                         if (Time.realtimeSinceStartup - lastTapTimeLeft <= doubleTapInterval)
-                            GadgetManager.Instance?.Activate(0);  
+                            GadgetManager.Instance?.Activate(0);
+                        else if (!SystemInfo.supportsGyroscope || !Input.gyro.enabled)
+                        {
+                            bool topHalf = touchStartPos.y > Screen.height * 0.5f;
+                            if (topHalf) playerController.SwipeJump(); else playerController.SwipeSlide();
+                        }
                         lastTapTimeLeft = Time.realtimeSinceStartup;
                     }
                     else
                     {
                         if (Time.realtimeSinceStartup - lastTapTimeRight <= doubleTapInterval)
-                            GadgetManager.Instance?.Activate(1);  
+                            GadgetManager.Instance?.Activate(1);
+                        else if (!SystemInfo.supportsGyroscope || !Input.gyro.enabled)
+                        {
+                            bool topHalf = touchStartPos.y > Screen.height * 0.5f;
+                            if (topHalf) playerController.SwipeJump(); else playerController.SwipeSlide();
+                        }
                         lastTapTimeRight = Time.realtimeSinceStartup;
                     }
                 }
@@ -182,7 +185,18 @@ public class AndroidInputHandler : MonoBehaviour
     {
         HandleTiltLanes();
         HandleGyroJumpSlide();
-        if (enableTouchFallback) HandleTouchFallback();
+        // Touch fallback actions are classified on touch Ended inside
+        // HandleSwipeInput; firing on Began would double-trigger with swipes.
+    }
+
+    public string ClassifyTouch(Vector2 delta, float duration)
+    {
+        float dist = delta.magnitude;
+        if (dist >= swipeThreshold && duration <= maxSwipeTime)
+            return "swipe";
+        if (dist < 20f && duration < 0.2f)
+            return "tap";
+        return "none";
     }
 
     void HandleTiltLanes()
@@ -228,35 +242,21 @@ public class AndroidInputHandler : MonoBehaviour
         }
     }
 
+    // Retained for compatibility; actual fallback actions happen on touch Ended
+    // through ClassifyTouch so a touch can never be both a tap and a swipe.
+    // Retained for compatibility; actual fallback actions happen on touch Ended
+    // through ClassifyTouch so a touch can never be both a tap and a swipe.
     void HandleTouchFallback()
     {
-        if (Input.touchCount == 0 || tapTimer > 0f) return;
-
-        for (int i = 0; i < Input.touchCount; i++)
-        {
-            Touch t = Input.GetTouch(i);
-            if (t.phase != TouchPhase.Began) continue;
-            if (IsPointerOverUI(t.position)) continue;
-
-            
-            if (!Input.gyro.enabled)
-            {
-                bool topHalf = t.position.y > Screen.height * 0.5f;
-                if (topHalf) playerController.SwipeJump();
-                else         playerController.SwipeSlide();
-                tapTimer = tapCooldown;
-                break;
-            }
-        }
     }
 
-    
+    bool IsPointerOverUI(Vector2 screenPos) => IsPointerOverUI(screenPos, -1);
 
-    bool IsPointerOverUI(Vector2 screenPos)
+    public bool IsPointerOverUI(Vector2 screenPos, int pointerId)
     {
         return UnityEngine.EventSystems.EventSystem.current != null
             && UnityEngine.EventSystems.EventSystem.current
-                          .IsPointerOverGameObject(-1);
+                          .IsPointerOverGameObject(pointerId);
     }
 
     public void Recalibrate()

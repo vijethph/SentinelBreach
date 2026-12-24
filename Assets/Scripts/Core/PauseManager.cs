@@ -42,7 +42,7 @@ public class PauseManager : MonoBehaviour
         if (IsPaused) return;
         IsPaused = true;
 
-        Time.timeScale = 0f;        
+        TimeScaleManager.EnsureInstance().Request(TimeScaleChannel.Pause, 0f);
         if (pausePanel != null) pausePanel.SetActive(true);
 
         foreach (var obj in hideWhilePaused)
@@ -56,7 +56,8 @@ public class PauseManager : MonoBehaviour
         if (!IsPaused) return;
         IsPaused = false;
 
-        Time.timeScale = 1f;
+        if (TimeScaleManager.Instance != null)
+            TimeScaleManager.Instance.Release(TimeScaleChannel.Pause);
         if (pausePanel != null) pausePanel.SetActive(false);
 
         foreach (var obj in hideWhilePaused)
@@ -77,7 +78,7 @@ public class PauseManager : MonoBehaviour
     {
         FinalizeProgressBeforeQuit();
         IsPaused = false;
-        Time.timeScale = 1f;
+        TimeScaleManager.EnsureInstance().ClearAll();
         UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
     }
 }

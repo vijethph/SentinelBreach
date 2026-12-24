@@ -82,20 +82,40 @@ public class PlayerController : MonoBehaviour
 
 	void OnEnable()
 	{
-		inputActions = new CipherInputActions();
+		if (inputActions == null)
+		{
+			inputActions = new CipherInputActions();
+			inputActions.Player.Jump.performed += OnJumpAction;
+			inputActions.Player.Slide.performed += OnSlideAction;
+			inputActions.Player.Gadget1.performed += OnGadget1Action;
+			inputActions.Player.Gadget2.performed += OnGadget2Action;
+			inputActions.Player.Gadget3.performed += OnGadget3Action;
+		}
 		inputActions.Player.Enable();
-
-		inputActions.Player.Jump.performed  += ctx => OnJump();
-		inputActions.Player.Slide.performed += ctx => OnSlide();
-		inputActions.Player.Gadget1.performed += ctx => GadgetManager.Instance?.Activate(0);
-		inputActions.Player.Gadget2.performed += ctx => GadgetManager.Instance?.Activate(1);
-		inputActions.Player.Gadget3.performed += ctx => GadgetManager.Instance?.Activate(2);
 	}
 
 	void OnDisable()
 	{
-		inputActions?.Player.Disable();
+		if (inputActions == null) return;
+		inputActions.Player.Disable();
+		inputActions.Player.Jump.performed -= OnJumpAction;
+		inputActions.Player.Slide.performed -= OnSlideAction;
+		inputActions.Player.Gadget1.performed -= OnGadget1Action;
+		inputActions.Player.Gadget2.performed -= OnGadget2Action;
+		inputActions.Player.Gadget3.performed -= OnGadget3Action;
+		inputActions.Dispose();
+		inputActions = null;
 	}
+
+	private void OnJumpAction(UnityEngine.InputSystem.InputAction.CallbackContext ctx) => OnJump();
+	private void OnSlideAction(UnityEngine.InputSystem.InputAction.CallbackContext ctx) => OnSlide();
+	private void OnGadget1Action(UnityEngine.InputSystem.InputAction.CallbackContext ctx) => GadgetManager.Instance?.Activate(0);
+	private void OnGadget2Action(UnityEngine.InputSystem.InputAction.CallbackContext ctx) => GadgetManager.Instance?.Activate(1);
+	private void OnGadget3Action(UnityEngine.InputSystem.InputAction.CallbackContext ctx) => GadgetManager.Instance?.Activate(2);
+
+	private bool IsInputBlocked =>
+		!IsRunning ||
+		(PauseManager.Instance != null && PauseManager.Instance.IsPaused);
 
     void Update()
     {
@@ -142,7 +162,7 @@ public class PlayerController : MonoBehaviour
 
 	void OnJump()
 	{
-		if (!IsRunning) return;
+		if (IsInputBlocked) return;
 		if (IsGrounded && !isJumping)
 		{
 			isJumping = true;
@@ -152,7 +172,7 @@ public class PlayerController : MonoBehaviour
 
 	void OnSlide()
 	{
-		if (!IsRunning) return;
+		if (IsInputBlocked) return;
 		if (IsGrounded && !isSliding)
 			StartSlide();
 	}
@@ -271,7 +291,7 @@ public class PlayerController : MonoBehaviour
 
 	public void SwipeLane(int dir)
 	{
-		if (!IsRunning) return;
+		if (IsInputBlocked) return;
 		int newLane = Mathf.Clamp(currentLane + dir, 0, 2);
 		if (newLane != currentLane)
 		{
@@ -283,7 +303,7 @@ public class PlayerController : MonoBehaviour
 
 	public void SwipeJump()
 	{
-		if (!IsRunning) return;
+		if (IsInputBlocked) return;
 		if (IsGrounded && !isJumping)
 		{
 			isJumping = true;
@@ -294,7 +314,7 @@ public class PlayerController : MonoBehaviour
 
 	public void SwipeSlide()
 	{
-		if (!IsRunning) return;
+		if (IsInputBlocked) return;
 		if (IsGrounded && !isSliding)
 			StartSlide();
 	}
