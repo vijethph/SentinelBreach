@@ -1,0 +1,16 @@
+{
+  "project": "SentinelBreach",
+  "track": "A",
+  "note": "Provenance index. Full licence texts live with the source packs; see Documentation/references.txt. No new Blender/generated assets were added during Track A implementation; existing project assets were reused and retuned (fog, light, PPv2 Bloom).",
+  "items": [
+    { "path": "Assets/Scenes/Game_Profiles/PostProcessVolume Profile.asset", "source": "Project (PPv2 profile retuned: Bloom threshold 1.1, intensity 0.35)", "licence": "Project" },
+    { "path": "Assets/Prefabs/Segments/", "source": "Existing project segment prefabs (SciFi/Kenney-derived packs, see references.txt)", "licence": "See references.txt" },
+    { "path": "Assets/Prefabs/PF_CIPHER2.prefab", "source": "Existing project character prefab / Blender-sourced model", "licence": "Project" },
+    { "path": "Assets/StreamingAssets/segment_config.json", "source": "Project tuning data", "licence": "Project" }
+  ],
+  "openItems": [
+    "Verify Delthor pack licence text before any public source release.",
+    "Confirm per-clip Freesound BGM licences individually (not assumed CC0).",
+    "Retain Orbitron/Electrolize OFL notices and Flaticon attribution in the shipped credits."
+  ]
+}

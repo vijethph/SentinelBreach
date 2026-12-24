@@ -78,6 +78,7 @@ public class CollectibleManager : MonoBehaviour
 				break;
             case CollectibleType.GhostChip:
 				GhostChipEffect.Instance?.ActivateGhostMode();
+				SentinelEncounterController.Instance?.TryCounter("ghost");
 				OnGhostChipCollected?.Invoke();
 				Debug.Log("[Collectible] Ghost Chip collected — ghost mode active.");
 				break;
