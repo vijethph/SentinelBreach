@@ -102,14 +102,31 @@ jobs:
           sed -i "s/^  bundleVersion:.*/  bundleVersion: ${{ needs.resolve-version.outputs.version_number }}/" ProjectSettings/ProjectSettings.asset
           grep "^  bundleVersion:" ProjectSettings/ProjectSettings.asset
 
+      - name: Check Unity license secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "UNITY_LICENSE secret present."
+          elif [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && [ -n "$UNITY_SERIAL" ]; then
+            echo "UNITY_EMAIL + UNITY_PASSWORD + UNITY_SERIAL secrets present."
+          else
+            echo "::error::No usable Unity license activation strategy. Set repository secrets: either UNITY_LICENSE (contents of the .ulf license file), or UNITY_EMAIL + UNITY_PASSWORD + UNITY_SERIAL. See https://game.ci/docs/github/activation"
+            exit 1
+          fi
+
       - name: Build Unity Project (Windows)
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
-          customImage: 'unityci/editor:2022.3.62f3-windows-3'
+          customImage: 'unityci/editor:2022.3.62f3-windows-mono-4'
           targetPlatform: StandaloneWindows64
           unityVersion: ${{ env.UNITY_VERSION }}
           buildName: ${{ env.BUILD_NAME }}
@@ -166,14 +183,31 @@ jobs:
           grep "^  bundleVersion:" ProjectSettings/ProjectSettings.asset
           grep "^  AndroidBundleVersionCode:" ProjectSettings/ProjectSettings.asset
 
+      - name: Check Unity license secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "UNITY_LICENSE secret present."
+          elif [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && [ -n "$UNITY_SERIAL" ]; then
+            echo "UNITY_EMAIL + UNITY_PASSWORD + UNITY_SERIAL secrets present."
+          else
+            echo "::error::No usable Unity license activation strategy. Set repository secrets: either UNITY_LICENSE (contents of the .ulf license file), or UNITY_EMAIL + UNITY_PASSWORD + UNITY_SERIAL. See https://game.ci/docs/github/activation"
+            exit 1
+          fi
+
       - name: Build Unity Project (Android)
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
-          customImage: 'unityci/editor:2022.3.62f3-android-3'
+          customImage: 'unityci/editor:2022.3.62f3-android-4'
           targetPlatform: Android
           unityVersion: ${{ env.UNITY_VERSION }}
           buildName: ${{ env.BUILD_NAME }}
